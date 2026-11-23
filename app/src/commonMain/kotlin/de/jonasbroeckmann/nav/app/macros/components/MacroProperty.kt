@@ -1,37 +1,38 @@
 package de.jonasbroeckmann.nav.app.macros.components
 
-import com.github.ajalt.mordant.terminal.danger
 import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 
-interface MacroProperty<out T : MacroValue?> : MacroEvaluable<T> {
+interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
     val name: String
 
     val expression: MacroExpression
 
-    val expressionString get() = expression.expressionString
-
-    val templateString: TemplateString
+    override val expressionString get() = expression.expressionString
 
     context(_: MacroEvaluationScope)
-    fun get(): T
+    fun get(): MacroValue?
 
     context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate(): T = get()
+    override fun evaluate(): MacroValue? = get()
 
-    interface Mutable<T : MacroValue?> : MacroProperty<T> {
+    interface Mutable : MacroProperty {
         context(_: MacroStorageScope)
-        fun set(value: T)
+        fun set(value: MacroValue?)
+
+        context(_: MacroStorageScope)
+        fun modify(modifier: (MacroValue?) -> MacroValue?) = set(modifier(get()))
     }
 
     companion object {
-        private abstract class BaseMacroProperty<T : MacroValue?>(override val name: String) : MacroProperty<T> {
+        private abstract class BaseMacroProperty(override val name: String) : MacroProperty {
             override val expression by lazy {
                 MacroExpression(
                     storageType = Property,
@@ -44,24 +45,24 @@ interface MacroProperty<out T : MacroValue?> : MacroEvaluable<T> {
             }
         }
 
-        fun <T : MacroValue?> delegated(
+        fun delegated(
             name: String,
-            onGet: context(MacroEvaluationScope) () -> T
-        ): MacroProperty<T> = object : BaseMacroProperty<T>(name) {
+            onGet: context(MacroEvaluationScope) () -> MacroValue?
+        ): MacroProperty = object : BaseMacroProperty(name) {
             context(_: MacroEvaluationScope)
             override fun get() = onGet()
         }
 
-        fun <T : MacroValue?> delegated(
+        fun delegated(
             name: String,
-            onGet: context(MacroEvaluationScope) () -> T,
-            onSet: context(MacroStorageScope) (T) -> Unit
-        ): Mutable<T> = object : BaseMacroProperty<T>(name), Mutable<T> {
+            onGet: context(MacroEvaluationScope) () -> MacroValue?,
+            onSet: context(MacroStorageScope) (MacroValue?) -> Unit
+        ): Mutable = object : BaseMacroProperty(name), Mutable {
             context(_: MacroEvaluationScope)
             override fun get() = onGet()
 
             context(_: MacroStorageScope)
-            override fun set(value: T) = onSet(value)
+            override fun set(value: MacroValue?) = onSet(value)
         }
 
         fun delegatedString(
@@ -79,13 +80,24 @@ interface MacroProperty<out T : MacroValue?> : MacroEvaluable<T> {
         ) = delegated(
             name = name,
             onGet = { MacroValue.Text(onGetString()) },
-            onSet = { newValue -> onSetString(newValue.value) }
+            onSet = { newValue -> onSetString(newValue.stringify(format = Textual)) }
         )
 
         context(scope: MacroStorageScope)
-        fun <T : MacroValue?> MacroProperty<T>.trySet(value: T, printOnFail: Boolean = true) {
+        fun MacroProperty.trySet(value: MacroValue?, printOnFail: Boolean = true) {
             if (this is Mutable) {
                 set(value)
+            } else {
+                if (printOnFail) {
+                    scope.danger("Cannot modify $name as it is not mutable.")
+                }
+            }
+        }
+
+        context(scope: MacroStorageScope)
+        fun MacroProperty.tryModify(printOnFail: Boolean = true, modifier: (MacroValue?) -> MacroValue?) {
+            if (this is Mutable) {
+                modify(modifier)
             } else {
                 if (printOnFail) {
                     scope.danger("Cannot modify $name as it is not mutable.")

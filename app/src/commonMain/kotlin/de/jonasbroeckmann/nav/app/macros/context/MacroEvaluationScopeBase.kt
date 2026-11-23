@@ -28,6 +28,24 @@ open class MacroEvaluationScopeBase(
         return macroId
     }
 
+    protected fun mutableStorageForType(type: MacroValueStorageType?): MutableMacroValueStorage? {
+        return when (type) {
+            null, PrivateLocal -> localStorage
+            PrivateSession -> sessionContext.privateSessionStorage(idWarnIfNull() ?: return null)
+            PrivatePersistent -> sessionContext.privatePersistentStorage(idWarnIfNull() ?: return null)
+            SharedLocal -> sharedLocalStorage
+            SharedSession -> sessionContext.sharedSessionStorage
+            SharedPersistent -> sessionContext.sharedPersistentStorage
+            Property -> null
+            Environment -> sessionContext.environmentStorage
+            is MacroValueStorageType.Custom -> null
+        }
+    }
+
+    override fun storageForType(type: MacroValueStorageType?): MacroValueStorage? {
+        TODO("Not yet implemented")
+    }
+
     override operator fun get(expression: MacroExpression): MacroValue? {
         val property = KnownMacroProperty.from(expression)
         if (property != null) {

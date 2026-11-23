@@ -18,7 +18,6 @@ import de.jonasbroeckmann.nav.dangerThrowable
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
 import de.jonasbroeckmann.nav.framework.ui.dialog.decorate
-import de.jonasbroeckmann.nav.infoOnDebug
 
 interface MacroRunContext : MacroProvider {
     val controller: MainController
@@ -86,8 +85,7 @@ private class MacroCallScopeImpl private constructor(
         sessionContext = rootContext.controller,
         macroId = currentMacro.id,
         sharedLocalStorage = rootContext.runStorage
-    ),
-    MacroReportContext by MacroReportContextImpl(logger = rootContext.controller) {
+    ) {
     constructor(
         rootContext: MacroRunContextImpl,
         currentMacro: Macro,
@@ -157,27 +155,6 @@ private class MacroCallScopeImpl private constructor(
         block: DialogShowScope.() -> R
     ) = rootContext.controller.showDialog(options) {
         decorate(macroDialogDecorator(rootContext.rootMacro), block)
-    }
-}
-
-private class MacroReportContextImpl(private val logger: Logger) : MacroReportContext {
-    context(traceContext: MacroTraceContext)
-    private fun buildReportMessage(message: String, includeTrace: Boolean = true) = buildString {
-        append(message)
-        if (includeTrace) {
-            appendLine()
-            append(traceContext.traceToString())
-        }
-    }
-
-    context(traceContext: MacroTraceContext)
-    override fun reportDebug(includeTrace: Boolean, message: () -> String) {
-        logger.infoOnDebug { buildReportMessage(message(), includeTrace) }
-    }
-
-    context(traceContext: MacroTraceContext)
-    override fun reportWarning(includeTrace: Boolean, message: () -> String) {
-        logger.warning(buildReportMessage(message(), includeTrace))
     }
 }
 

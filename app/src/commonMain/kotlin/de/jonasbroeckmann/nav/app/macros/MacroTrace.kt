@@ -6,6 +6,7 @@ import de.jonasbroeckmann.nav.app.macros.components.MacroActions
 import de.jonasbroeckmann.nav.app.macros.components.MacroCallable
 import de.jonasbroeckmann.nav.app.macros.components.MacroCondition
 import de.jonasbroeckmann.nav.app.macros.components.MacroRunnable
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializerOrNull
 
@@ -20,6 +21,14 @@ data class MacroTraceContext(
     }
 
     fun traceToString(indent: String = "  ") = currentTrace.joinToString("\n") { "${indent}at $it" }
+
+    fun buildMessageAtTrace(traceIndent: String = "  ", messageBuilder: StringBuilder.() -> Unit) = buildString {
+        messageBuilder()
+        if (currentTrace.isNotEmpty()) {
+            appendLine()
+            currentTrace.joinTo(this, "\n") { "${traceIndent}at $it" }
+        }
+    }
 
     companion object {
         val Empty = MacroTraceContext(traceElement = { null })
@@ -61,6 +70,12 @@ inline fun <R> MacroAction.macroTrace(block: context(MacroTraceContext) () -> R)
     block = block
 )
 
+context(_: MacroTraceContext)
+inline fun <R> MacroExpressionNew.macroTrace(block: context(MacroTraceContext) () -> R): R = macroTrace(
+    traceElement = { MacroTraceElement.Expression(this) },
+    block = block
+)
+
 sealed interface MacroTraceElement {
     data class Call(val macro: Macro) : MacroTraceElement {
         override fun toString(): String {
@@ -91,5 +106,9 @@ sealed interface MacroTraceElement {
 
     data class ActionAtIndex(val index: Int, val action: MacroAction) : MacroTraceElement {
         override fun toString(): String = "action #${index + 1}"
+    }
+
+    data class Expression(val expression: MacroExpressionNew) : MacroTraceElement {
+        override fun toString(): String = "expression ${expression.expressionString}"
     }
 }

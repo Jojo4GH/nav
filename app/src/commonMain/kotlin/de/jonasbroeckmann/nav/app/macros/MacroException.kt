@@ -5,7 +5,7 @@ data class MacroException(
     override val cause: Exception? = null,
     override val message: String? = cause?.message
 ) : Throwable() {
-    override fun toString() = buildString {
+    override fun toString() = macroTraceContext.buildMessageAtTrace {
         append("Error while running macro")
         if (message != null) {
             append(": ")
@@ -16,8 +16,6 @@ data class MacroException(
             append(cause::class.simpleName)
             append(")")
         }
-        appendLine()
-        append(macroTraceContext.traceToString())
     }
 
     companion object {
