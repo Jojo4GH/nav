@@ -935,12 +935,12 @@ Macros can store and use three types of values:
 Values do not need to be declared or constructed before use, as they are created after first writing to them (see also the `set` macro action above).
 Expressions to read and write values are recursively constructed from the following elements:
 
-| Grammar                     | Description                                      | Example        |
-|-----------------------------|--------------------------------------------------|----------------|
-| name                        | A variable with the given name                   | `myVariable`   |
-| expression `[` index `]`    | Access an index in a list                        | `myList[0]`    |
-| expression `.` key          | Access a key in a dictionary                     | `myDict.myKey` |
-| function `(` expression `)` | Application of a function to a value (see below) | `size(myList)` |
+| Grammar                             | Description                                                     | Example        |
+|-------------------------------------|-----------------------------------------------------------------|----------------|
+| name                                | A variable with the given name                                  | `myVariable`   |
+| expression `[` index `]`            | Access an index in a list                                       | `myList[0]`    |
+| expression `.` key                  | Access a key in a dictionary                                    | `myDict.myKey` |
+| function `(` expression `,` ... `)` | Application of a function to one or multiple values (see below) | `size(myList)` |
 
 There are currently the following functions:
 

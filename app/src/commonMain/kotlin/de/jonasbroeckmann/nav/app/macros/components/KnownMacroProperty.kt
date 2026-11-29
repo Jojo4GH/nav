@@ -3,10 +3,13 @@
 package de.jonasbroeckmann.nav.app.macros.components
 
 import de.jonasbroeckmann.nav.app.context
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
+import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
+import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
 import de.jonasbroeckmann.nav.app.macros.parseToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
+import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorage
 import de.jonasbroeckmann.nav.app.macros.values.MutableMacroValueStorage
 import de.jonasbroeckmann.nav.app.state.Entry
 import de.jonasbroeckmann.nav.app.state.state
@@ -111,9 +114,47 @@ sealed class KnownMacroProperty : MacroProperty {
         onSetString = { newValue -> newValue.toIntOrNull()?.let { updateState { withMenuCursor(it) } } }
     )
 
-    override fun toString() = templateString.toString()
+    abstract override fun toString(): String
 
-    companion object : MutableMacroValueStorage {
+    class Storage(
+        private val scope: MacroEvaluationScope
+    ) : MacroValueStorage {
+        override fun contains(key: String): Boolean = key in byName
+
+        override fun get(key: String): MacroValue? {
+            if (key !in this) {
+                scope.warning("'$key' is not a known property")
+                return null
+            }
+            context(scope) {
+                return byName[key]?.get()
+            }
+        }
+
+        override fun value(): Nothing {
+            throw UnsupportedOperationException("Retrieving all known properties is not supported")
+        }
+
+        class Mutable(
+            private val scope: MacroStorageScope
+        ) : MutableMacroValueStorage, MacroValueStorage by Storage(scope) {
+            override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) {
+                if (key !in this) {
+                    scope.warning("'$key' is not a known property")
+                    return
+                }
+                context(scope) {
+                    val _ = byName[key]?.tryModify(printOnFail = true, modifier = modifier)
+                }
+            }
+
+            override fun set(key: String, newValue: MacroValue?) {
+                modify(key) { newValue }
+            }
+        }
+    }
+
+    companion object {
         private val all get() = listOf(
             WorkingDirectory,
             StartingDirectory,
@@ -134,23 +175,17 @@ sealed class KnownMacroProperty : MacroProperty {
             all.associateBy { it.name }
         }
 
-        fun from(key: String): KnownMacroProperty? = byName[key]
-
-        fun from(expression: MacroExpression): KnownMacroProperty? {
-            if (expression.storageType !is Property?) return null
-            val key = (expression.path.operators.singleOrNull() as? MacroPathExpression.Operator.Key)?.key ?: return null
-            return from(key)
-        }
-
-        override fun value(): MacroValue.Dictionary {
-            TODO("Not yet implemented")
-        }
-
-        override fun set(
-            path: MacroPathExpression,
-            newValue: MacroValue?
-        ) {
-            TODO("Not yet implemented")
+        fun from(expression: MacroExpressionNew): Set<KnownMacroProperty> = when (expression) {
+            is MacroExpressionNew.Root -> {
+                if (expression.storageType is Property?) {
+                    setOfNotNull(byName[expression.key])
+                } else {
+                    emptySet()
+                }
+            }
+            is MacroExpressionNew.Key -> from(expression.expression)
+            is MacroExpressionNew.Index -> from(expression.expression)
+            is MacroExpressionNew.Function -> expression.arguments.flatMapTo(mutableSetOf()) { from(it) }
         }
     }
 }

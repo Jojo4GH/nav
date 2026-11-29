@@ -4,13 +4,15 @@ import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
 @Serializable
 @JvmInline
-value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpression>, CharSequence by raw {
+value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpressionNew>, CharSequence by raw {
     fun parsed(): TemplatedExpressionString {
         if (raw.isBlank()) throw ParserException("Expression strings must not be empty")
         return TemplatedExpressionString(TemplateString(raw).parsed())
@@ -27,3 +29,12 @@ value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpression>,
         val Empty = ExpressionString("")
     }
 }
+
+context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
+fun ExpressionString.evaluateToValue() = evaluate().evaluate()
+
+context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+fun ExpressionString.set(newValue: MacroValue?) = evaluate().set(newValue)
+
+context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+fun ExpressionString.set(newValue: String?) = evaluate().set(newValue)

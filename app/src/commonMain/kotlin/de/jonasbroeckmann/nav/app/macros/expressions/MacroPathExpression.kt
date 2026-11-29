@@ -7,6 +7,7 @@ import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Array
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Dictionary
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Text
 
+//TODO remove
 data class MacroPathExpression(
     val operators: List<Operator>
 ) {

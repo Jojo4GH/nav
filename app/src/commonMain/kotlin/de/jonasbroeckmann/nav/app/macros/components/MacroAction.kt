@@ -10,8 +10,9 @@ import de.jonasbroeckmann.nav.app.macros.MacroException
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.contains
 import de.jonasbroeckmann.nav.app.macros.context.MacroCallScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope.Companion.set
+import de.jonasbroeckmann.nav.app.macros.context.traceWarning
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
+import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
@@ -82,10 +83,10 @@ sealed interface MacroAction : MacroRunnable {
                 }
             }
             if (result == null) {
-                scope.reportDebug { "Aborting macro because prompt was cancelled." }
+                scope.traceWarning(includeTrace = false) { "Aborting macro because prompt was cancelled." }
                 scope.doReturn()
             }
-            scope[resultTo] = result
+            resultTo.set(result)
             onChoice.forEach { (case, actions) ->
                 if (case.evaluate() == result) {
                     actions.run()
@@ -139,15 +140,15 @@ sealed interface MacroAction : MacroRunnable {
         val trimTrailingNewline: Boolean = true
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override fun run(): Unit = macroTrace {
             val result = scope.controller.runCommand(
                 command = command.evaluate(),
                 collectOutput = outputTo != null,
                 collectError = errorTo != null
             )
-            scope[exitCodeTo] = result?.exitCode?.toString().orEmpty()
-            if (outputTo != null) {
-                scope[outputTo] = result?.stdout.orEmpty().let {
+            exitCodeTo.set(result?.exitCode?.toString().orEmpty())
+            outputTo?.set(
+                result?.stdout.orEmpty().let {
                     if (trimTrailingNewline) {
                         when {
                             it.endsWith("\r\n") -> it.dropLast(2)
@@ -159,10 +160,8 @@ sealed interface MacroAction : MacroRunnable {
                         it
                     }
                 }
-            }
-            if (errorTo != null) {
-                scope[errorTo] = result?.stderr.orEmpty()
-            }
+            )
+            errorTo?.set(result?.stderr.orEmpty())
         }
     }
 
@@ -184,8 +183,7 @@ sealed interface MacroAction : MacroRunnable {
             val toMatch = value.evaluate()
             val result = regex.matchEntire(toMatch)
             result?.groupValues?.forEachIndexed { index, string ->
-                val destination = groupsTo.getOrNull(index - 1) ?: return@forEachIndexed
-                scope[destination] = string
+                groupsTo.getOrNull(index - 1)?.set(string)
             }
         }
     }
@@ -199,7 +197,7 @@ sealed interface MacroAction : MacroRunnable {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run() = macroTrace {
             val exitCode = scope.controller.openInEditor(open.evaluateToAbsolutePath())
-            scope[exitCodeTo] = exitCode?.toString().orEmpty()
+            exitCodeTo.set(exitCode?.toString().orEmpty())
         }
     }
 
@@ -216,7 +214,7 @@ sealed interface MacroAction : MacroRunnable {
         override fun run(): Unit = macroTrace {
             val path = writeFile.evaluateToAbsolutePath()
             if (path.isDirectory()) {
-                if (!silent) scope.reportWarning { "Cannot write file because it is a directory: $path" }
+                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot write file because it is a directory: $path" }
                 return
             }
 
@@ -232,7 +230,7 @@ sealed interface MacroAction : MacroRunnable {
                 overwrite -> path.sink(append = false).writeAndClose()
                 !overwrite -> {
                     if (path.exists()) {
-                        if (!silent) scope.reportWarning { "Cannot write file because it already exists: $path" }
+                        if (!silent) scope.traceWarning(includeTrace = false) { "Cannot write file because it already exists: $path" }
                         return
                     }
                     path.sink(append = false).writeAndClose()
@@ -256,7 +254,7 @@ sealed interface MacroAction : MacroRunnable {
                 path.createDirectories()
             } else {
                 if (path.parent?.exists() == false) {
-                    if (!silent) scope.reportWarning { "Cannot create directory because its parents do not exist: $path" }
+                    if (!silent) scope.traceWarning(includeTrace = false) { "Cannot create directory because its parents do not exist: $path" }
                     return
                 }
                 path.createDirectories()
@@ -279,7 +277,7 @@ sealed interface MacroAction : MacroRunnable {
             val source = move.evaluateToAbsolutePath()
             val destination = to.evaluateToAbsolutePath()
             if (destination.exists() && !overwrite) {
-                if (!silent) scope.reportWarning { "Cannot move item because destination already exists: $destination" }
+                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot move item because destination already exists: $destination" }
                 return
             }
             if (createParents) {
@@ -301,11 +299,11 @@ sealed interface MacroAction : MacroRunnable {
         override fun run(): Unit = macroTrace {
             val path = delete.evaluateToAbsolutePath()
             if (!path.exists()) {
-                if (!silent) scope.reportWarning { "Cannot delete item because it does not exist: $path" }
+                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot delete item because it does not exist: $path" }
                 return
             }
             if (path.isDirectory() && !recursive && path.children().isNotEmpty()) {
-                if (!silent) scope.reportWarning { "Cannot delete directory non-recursively because it is not empty: $path" }
+                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot delete directory non-recursively because it is not empty: $path" }
                 return
             }
             if (recursive) {
@@ -330,10 +328,12 @@ sealed interface MacroAction : MacroRunnable {
             if (!path.isDirectory()) {
                 return
             }
-            scope[resultTo] = when {
-                fullPath -> MacroValue.Array(path.children().map { MacroValue.Text("$it") })
-                else -> MacroValue.Array(path.children().map { MacroValue.Text(it.name) })
-            }
+            resultTo.set(
+                when {
+                    fullPath -> MacroValue.Array(path.children().map { MacroValue.Text("$it") })
+                    else -> MacroValue.Array(path.children().map { MacroValue.Text(it.name) })
+                }
+            )
         }
     }
 
@@ -345,7 +345,7 @@ sealed interface MacroAction : MacroRunnable {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run() = macroTrace {
             set.forEach { (expressionString, value) ->
-                scope[expressionString.evaluate()] = value?.evaluate()?.let { MacroValue.Text(it) }
+                expressionString.set(value?.evaluate()?.let { MacroValue.Text(it) })
             }
         }
 

@@ -5,63 +5,23 @@ import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroException
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
-import de.jonasbroeckmann.nav.app.macros.components.KnownMacroProperty
-import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
 import de.jonasbroeckmann.nav.app.macros.context.traceWarningOnDebug
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew.Function.Unary
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Text
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
 import me.alllex.parsus.parser.ParseError
 import me.alllex.parsus.parser.ParsedValue
 import me.alllex.parsus.parser.parseOrNull
 
-data class MacroExpression(
-    val storageType: MacroValueStorageType?,
-    val path: MacroPathExpression
-) : MacroEvaluable<MacroValue?> {
-    constructor(
-        storageType: MacroValueStorageType?,
-        key: MacroPathExpression.Operator.Key,
-        vararg operators: MacroPathExpression.Operator
-    ) : this(storageType, MacroPathExpression(key, *operators))
-
-    constructor(key: MacroPathExpression.Operator.Key, vararg operators: MacroPathExpression.Operator) : this(null, key, *operators)
-
-    constructor(storageType: MacroValueStorageType?, key: String) : this(storageType, MacroPathExpression.Operator.Key(key))
-
-    constructor(key: String) : this(null, key)
-
-    val expressionString by lazy {
-        ExpressionString(listOfNotNull(storageType?.key, path.unparsed).joinToString(":"))
-    }
-
-    val templateString by lazy {
-        MacroTemplate(MacroTemplate.Placeholder(this)).templateString
-    }
-
-    context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate() = scope[this]
-
-    override fun toString() = templateString.raw
-
-    companion object {
-        fun parse(string: String) = when (val result = MacroExpressionGrammar.parse(string)) {
-            is ParseError -> throw ParserException(result.describe())
-            is ParsedValue<MacroExpression> -> result.value
-        }
-
-        fun parseOrNull(string: String) = MacroExpressionGrammar.parseOrNull(string)
-    }
-}
-
 interface TemplateStringHolder {
     val templateString: TemplateString
+
+    // Required for correct delegation
+    override fun toString(): String // = templateString.raw
 }
 
 interface ExpressionStringHolder : TemplateStringHolder {
@@ -71,6 +31,8 @@ interface ExpressionStringHolder : TemplateStringHolder {
 private class LazyExpressionStringHolder(getter: () -> String) : ExpressionStringHolder {
     override val expressionString: ExpressionString by lazy { ExpressionString(getter()) }
     override val templateString: TemplateString by lazy { MacroTemplate(MacroTemplate.Placeholder(this)).templateString }
+
+    override fun toString(): String = templateString.raw
 }
 
 fun interface MacroModifiable<T> {
@@ -78,9 +40,10 @@ fun interface MacroModifiable<T> {
     fun modify(modifier: (T) -> T)
 }
 
+//TODO rename
 sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
 
-
+    override fun toString(): String
 
     sealed interface Reference : MacroExpressionNew, MacroModifiable<MacroValue?>
 
@@ -88,67 +51,132 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
         val storageType: MacroValueStorageType? = null,
         val key: String
     ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ listOfNotNull(storageType?.key, key).joinToString(":") }) {
+        init {
+            MacroExpressionGrammar.requireIdentifier(key)
+        }
+
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): MacroValue? = macroTrace {
-            if (storageType is Property?) {
-                KnownMacroProperty.from(key)?.get()?.let { return it }
+            scope.storageForType(Property)?.let { knownPropertyStorage ->
+                if (storageType == null && key in knownPropertyStorage) {
+                    return knownPropertyStorage[key]
+                }
             }
-            return scope.storageForType(storageType)?.get(key)
+            val storage = scope.storageForType(storageType)
+            if (storage == null) {
+                scope.warning("Storage '$storageType' does not exist")
+                return null
+            }
+            return storage[key]
         }
 
         context(scope: MacroStorageScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?): Unit = macroTrace {
-            if (storageType is Property?) {
-                val property = KnownMacroProperty.from(key)
-                if (property != null) {
-                    property.tryModify(printOnFail = true, modifier = modifier)
+            scope.storageForType(Property)?.let { knownPropertyStorage ->
+                if (storageType == null && key in knownPropertyStorage) {
+                    knownPropertyStorage.modify(key, modifier)
                     return
                 }
             }
-            scope.storageForType(storageType)?.modify(key, modifier)
+            val storage = scope.storageForType(storageType)
+            if (storage == null) {
+                scope.warning("Storage '$storageType' does not exist")
+                return
+            }
+            storage.modify(key, modifier)
         }
     }
 
     data class Key(
-        val reference: Reference,
+        val expression: MacroExpressionNew,
         val key: String
-    ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ "${reference.expressionString}.$key" }) {
+    ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ "${expression.expressionString}.$key" }) {
+        init {
+            MacroExpressionGrammar.requireIdentifier(key)
+        }
+
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): MacroValue? = macroTrace {
-            val value = reference.evaluate()
+            val value = expression.evaluate()
             if (value !is MacroValue.Dictionary) return null
             return value[key]
         }
 
         context(scope: MacroStorageScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace {
-            reference.modify { it.expectValueOfTypeOrDefault(MacroValue.Dictionary).updated(key, modifier) }
+            expression.requireModifiable().modify {
+                it.expectValueOfTypeOrDefault(MacroValue.Dictionary).updated(key, modifier)
+            }
         }
     }
 
     data class Index(
-        val reference: Reference,
+        val expression: MacroExpressionNew,
         val index: Int
-    ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ "${reference.expressionString}[$index]" }) {
+    ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ "${expression.expressionString}[$index]" }) {
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): MacroValue? = macroTrace {
-            val value = reference.evaluate()
+            val value = expression.evaluate()
             if (value !is MacroValue.Array) return null
             return value[index]
         }
 
         context(scope: MacroStorageScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace {
-            reference.modify { it.expectValueOfTypeOrDefault(MacroValue.Array).updated(index, modifier) }
+            expression.requireModifiable().modify {
+                it.expectValueOfTypeOrDefault(MacroValue.Array).updated(index, modifier)
+            }
         }
     }
 
     sealed class Function(
-        open val name: String,
-        open val arguments: List<MacroExpressionNew>
+        val name: String,
+        val arguments: List<MacroExpressionNew>
     ) :
         MacroExpressionNew,
         ExpressionStringHolder by LazyExpressionStringHolder({ "$name(${arguments.joinToString(", ") { it.expressionString }})" }) {
+
+//                by LazyExpressionStringHolder({ "$name(${arguments.joinToString(", ") { it.expressionString }})" })
+
+        init {
+            MacroExpressionGrammar.requireIdentifier(name)
+        }
+
+        protected val identity = Identity(name, arguments)
+
+        protected data class Identity(
+            val name: String,
+            val arguments: List<MacroExpressionNew>
+        )
+
+
+//        sealed interface Unary : Function {
+//            val argument1: MacroExpressionNew
+//
+//            sealed interface Modifiable : Unary, Reference {
+//
+//            }
+//
+//            private data class Impl(
+//                override val name: String,
+//                override val argument1: MacroExpressionNew
+//            ) : Unary, ExpressionStringHolder by LazyExpressionStringHolder({ "$name(${argument1.expressionString})" }) {
+//
+//
+//            }
+//
+//            companion object {
+//                fun builder(
+//                    name: String,
+//                    evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpressionNew) -> MacroValue?
+//                ): Builder.Unary = Builder(name) { argument1 ->
+//                    Unary.Impl(name, argument1) {
+//                        context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
+//                        override fun evaluate() = macroTrace { evaluate(argument1) }
+//                    }
+//                }
+//            }
+//        }
 
         abstract class Unary private constructor(
             name: String,
@@ -166,13 +194,17 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
                             argument1: MacroExpressionNew,
                             modifier: (MacroValue?) -> MacroValue?
                         ) -> Unit
-                    ): Pair<String, (MacroExpressionNew) -> Modifiable> = name to { argument1 ->
+                    ): Builder.UnaryModifiable = Builder(name) { argument1 ->
                         object : Modifiable(name, argument1) {
                             context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
                             override fun evaluate() = macroTrace { evaluate(argument1) }
 
                             context(scope: MacroStorageScope, traceContext: MacroTraceContext)
                             override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace { modify(argument1, modifier) }
+
+                            override fun equals(other: Any?) = other is Modifiable && identity == other.identity
+
+                            override fun hashCode() = identity.hashCode()
                         }
                     }
                 }
@@ -182,10 +214,14 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
                 fun builder(
                     name: String,
                     evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpressionNew) -> MacroValue?
-                ): Pair<String, (MacroExpressionNew) -> Unary> = name to { argument1 ->
+                ): Builder.Unary = Builder(name) { argument1 ->
                     object : Unary(name, argument1) {
                         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
                         override fun evaluate() = macroTrace { evaluate(argument1) }
+
+                        override fun equals(other: Any?) = other is Unary && identity == other.identity
+
+                        override fun hashCode() = identity.hashCode()
                     }
                 }
             }
@@ -203,31 +239,51 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
                         argument1: MacroExpressionNew,
                         argument2: MacroExpressionNew
                     ) -> MacroValue?
-                ): Pair<String, (MacroExpressionNew, MacroExpressionNew) -> Binary> = name to { argument1, argument2 ->
+                ): Builder.Binary = Builder(name) { argument1, argument2 ->
                     object : Binary(name, argument1, argument2) {
                         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
                         override fun evaluate() = macroTrace { evaluate(argument1, argument2) }
+
+                        override fun equals(other: Any?) = other is Binary && identity == other.identity
+
+                        override fun hashCode() = identity.hashCode()
                     }
                 }
             }
         }
+
+        data class Builder<out T>(
+            val name: String,
+            val builder: T
+        ) {
+            typealias Unary = Builder<(MacroExpressionNew) -> Function.Unary>
+            typealias UnaryModifiable = Builder<(MacroExpressionNew) -> Function.Unary.Modifiable>
+            typealias Binary = Builder<(MacroExpressionNew, MacroExpressionNew) -> Function.Binary>
+        }
+    }
+
+    companion object {
+        private fun <F : Function> F.init() {
+            MacroExpressionGrammar.requireIdentifier(name)
+        }
+
+        operator fun invoke(key: String) = Root(key = key)
+        operator fun invoke(storageType: MacroValueStorageType?, key: String) = Root(
+            storageType = storageType,
+            key = key
+        )
+
+        fun parse(string: String) = when (val result = MacroExpressionGrammar.parse(string)) {
+            is ParseError -> throw ParserException(result.describe())
+            is ParsedValue<MacroExpressionNew> -> result.value
+        }
+
+        fun parseOrNull(string: String) = MacroExpressionGrammar.parseOrNull(string)
     }
 }
 
-private sealed interface FunctionImplementation
-
-private fun interface EvaluableFunction {
-    context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    fun evaluate(arguments: List<MacroValue?>): MacroValue?
-}
-
-private fun interface ModifiableFunction {
-    context(scope: MacroStorageScope, traceContext: MacroTraceContext)
-    fun modify(arguments: List<MacroExpressionNew>): MacroValue?
-}
-
 object Functions {
-    val Size = Unary.builder(
+    val Size = MacroExpressionNew.Function.Unary.builder(
         name = "size",
         evaluate = { argument1 ->
             val value = argument1.evaluate()
@@ -236,7 +292,7 @@ object Functions {
         }
     )
 
-    val Last = Unary.Modifiable.builder(
+    val Last = MacroExpressionNew.Function.Unary.Modifiable.builder(
         name = "last",
         evaluate = { argument1 ->
             val value = argument1.evaluate()
@@ -252,7 +308,7 @@ object Functions {
         }
     )
 
-    val Next = Unary.Modifiable.builder(
+    val Next = MacroExpressionNew.Function.Unary.Modifiable.builder(
         name = "next",
         evaluate = { argument1 ->
             val value = argument1.evaluate()
@@ -267,16 +323,16 @@ object Functions {
         }
     )
 
-    val Keys = Unary.builder(
+    val Keys = MacroExpressionNew.Function.Unary.builder(
         name = "keys",
         evaluate = { argument1 ->
             val value = argument1.evaluate()
             if (value !is Dictionary) return@builder null
-            return@builder MacroValue.Array(value.keys.map { Text(it) })
+            return@builder MacroValue.Array(value.keys.map { MacroValue(it) })
         }
     )
 
-    val Values = Unary.builder(
+    val Values = MacroExpressionNew.Function.Unary.builder(
         name = "values",
         evaluate = { argument1 ->
             val value = argument1.evaluate()
@@ -285,10 +341,10 @@ object Functions {
         }
     )
 
-    val Type = Unary.builder(
+    val Type = MacroExpressionNew.Function.Unary.builder(
         name = "type",
         evaluate = { argument1 ->
-            argument1.evaluate()?.type?.name?.let { Text(it) }
+            argument1.evaluate()?.type?.name?.let { MacroValue(it) }
         }
     )
 
@@ -299,15 +355,20 @@ object Functions {
         Keys,
         Values,
         Type
-    ).toMap()
+    ).associate { it.name to it.builder }
 
     operator fun get(name: String, argument1: MacroExpressionNew) = unaryByName[name]?.invoke(argument1)
+
+    operator fun get(name: String, arguments: List<MacroExpressionNew>): MacroExpressionNew.Function? = when (arguments.size) {
+        1 -> unaryByName[name]?.invoke(arguments[0])
+        else -> null
+    }
 }
 
 context(_: MacroTraceContext)
 private fun MacroExpressionNew.requireModifiable(): MacroExpressionNew.Reference {
     if (this is MacroExpressionNew.Reference) return this
-    throw MacroException("Expression is not modifiable: $this")
+    throw MacroException("Expression is not writable: $this")
 }
 
 context(logger: Logger, traceContext: MacroTraceContext)
@@ -317,4 +378,30 @@ private fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: MacroV
         logger.traceWarningOnDebug { "Expected ${type.name}, but is ${this.type.name}. Replacing with default value" }
         type.default
     }
+}
+
+context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+fun MacroExpressionNew.set(newValue: MacroValue?) = requireModifiable().modify { newValue }
+
+context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+fun MacroExpressionNew.set(newValue: String?) = set(MacroValue(newValue))
+
+infix fun MacroExpressionNew.key(key: String) = MacroExpressionNew.Key(this, key)
+
+infix fun MacroExpressionNew.index(index: Int) = MacroExpressionNew.Index(this, index)
+
+infix fun MacroExpressionNew.function(builder: MacroExpressionNew.Function.Builder.Unary) = builder(this)
+
+operator fun MacroExpressionNew.Function.Builder.Unary.invoke(argument1: MacroExpressionNew) = builder(argument1)
+
+operator fun MacroExpressionNew.Function.Builder.Binary.invoke(
+    argument1: MacroExpressionNew,
+    argument2: MacroExpressionNew
+) = builder(argument1, argument2)
+
+fun MacroExpressionNew.storageTypes(): Set<MacroValueStorageType?> = when (this) {
+    is MacroExpressionNew.Root -> setOf(storageType)
+    is MacroExpressionNew.Key -> expression.storageTypes()
+    is MacroExpressionNew.Index -> expression.storageTypes()
+    is MacroExpressionNew.Function -> arguments.flatMapTo(mutableSetOf()) { it.storageTypes() }
 }

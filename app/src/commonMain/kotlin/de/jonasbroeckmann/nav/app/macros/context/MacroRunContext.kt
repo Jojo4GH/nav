@@ -2,15 +2,12 @@ package de.jonasbroeckmann.nav.app.macros.context
 
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.MainController
-import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
-import de.jonasbroeckmann.nav.app.macros.MacroException
-import de.jonasbroeckmann.nav.app.macros.MacroProvider
-import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
+import de.jonasbroeckmann.nav.app.macros.*
 import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.macros.components.MacroCallable
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
-import de.jonasbroeckmann.nav.app.macros.macroTrace
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.set
+import de.jonasbroeckmann.nav.app.macros.expressions.storageTypes
 import de.jonasbroeckmann.nav.app.macros.values.InMemoryMacroValueStorage
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.ui.dialogs.macroDialogDecorator
@@ -106,8 +103,8 @@ private class MacroCallScopeImpl private constructor(
 
     context(_: MacroTraceContext)
     override fun call(
-        parameters: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
-        capture: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
+        parameters: Iterable<Pair<MacroExpressionNew, MacroEvaluable<MacroValue?>>>?,
+        capture: Iterable<Pair<MacroExpressionNew, MacroEvaluable<MacroValue?>>>?,
         returnToRoot: Boolean,
         callable: MacroCallable
     ): Unit = macroTrace(callable) {
@@ -125,12 +122,16 @@ private class MacroCallScopeImpl private constructor(
 
         val input = parameters
             ?.map { (expression, evaluable) ->
-                require(expression.storageType is PrivateLocal?) { "'$expression' is not in local storage" }
-                expression.path to context(this@MacroCallScopeImpl) { evaluable.evaluate() }
+                if (!expression.storageTypes().all { it is PrivateLocal? }) {
+                    throw MacroException("'$expression' accesses non-local storage")
+                }
+                expression to context(this@MacroCallScopeImpl) { evaluable.evaluate() }
             }
-            ?: localStorage.value().map { (key, value) -> MacroPathExpression(key) to value }
-        input.forEach { (path, value) ->
-            subCallContext.localStorage[path] = value
+            ?: localStorage.value().map { (key, value) -> MacroExpressionNew(key) to value }
+        input.forEach { (expression, value) ->
+            context(subCallContext) {
+                expression.set(value)
+            }
         }
 
         val returnEvent = interceptReturnEvent {
@@ -139,9 +140,9 @@ private class MacroCallScopeImpl private constructor(
 
         val output = capture
             ?.map { (expression, evaluable) -> expression to context(subCallContext) { evaluable.evaluate() } }
-            ?: subCallContext.localStorage.value().map { (path, value) -> MacroExpression(PrivateLocal, path) to value }
+            ?: subCallContext.localStorage.value().map { (path, value) -> MacroExpressionNew.Root(PrivateLocal, path) to value }
         output.forEach { (expression, value) ->
-            this[expression] = value
+            context(this@MacroCallScopeImpl) { expression.set(value) }
         }
 
         returnEvent?.handle()

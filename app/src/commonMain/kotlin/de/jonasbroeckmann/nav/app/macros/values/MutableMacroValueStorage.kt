@@ -1,9 +1,7 @@
 package de.jonasbroeckmann.nav.app.macros.values
 
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
-
 interface MutableMacroValueStorage : MacroValueStorage {
-    fun modify(key: String, modifier: (MacroValue?) -> MacroValue?)
+    fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) = set(key, modifier(get(key)))
 
-    operator fun set(path: MacroPathExpression, newValue: MacroValue?)
+    operator fun set(key: String, newValue: MacroValue?)
 }

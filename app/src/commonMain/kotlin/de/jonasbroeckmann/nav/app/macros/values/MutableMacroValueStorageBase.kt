@@ -5,13 +5,13 @@ import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression.Operator
 import de.jonasbroeckmann.nav.warningOnDebug
 
-abstract class MutableMacroValueStorageBase(protected val logger: Logger) : MutableMacroValueStorage {
-    override fun set(path: MacroPathExpression, newValue: MacroValue?) {
-        update { computeUpdated(path, newValue, logger = logger) }
-    }
-
-    protected abstract fun update(updater: MacroValue.Dictionary.() -> MacroValue.Dictionary)
-}
+//abstract class MutableMacroValueStorageBase(protected val logger: Logger) : MutableMacroValueStorage {
+////    override fun set(path: MacroPathExpression, newValue: MacroValue?) {
+////        update { computeUpdated(path, newValue, logger = logger) }
+////    }
+//
+////    protected abstract fun update(updater: MacroValue.Dictionary.() -> MacroValue.Dictionary)
+//}
 
 context(logger: Logger)
 private fun MacroValue.Dictionary.computeUpdated(

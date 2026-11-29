@@ -13,8 +13,8 @@ import okio.use
 
 class YamlFileMacroValueStorage(
     private val file: Path,
-    logger: Logger
-) : MutableMacroValueStorageBase(logger) {
+    private val logger: Logger
+) : MutableMacroValueStorage {
     private var cached: MacroValue.Dictionary? = null
 
     override fun value(): MacroValue.Dictionary {
@@ -27,7 +27,7 @@ class YamlFileMacroValueStorage(
         return cached
     }
 
-    override fun update(updater: MacroValue.Dictionary.() -> MacroValue.Dictionary) {
+    private fun update(updater: MacroValue.Dictionary.() -> MacroValue.Dictionary) {
         val old = value()
         cached = old.updater()
         if (cached != old) {
@@ -36,6 +36,18 @@ class YamlFileMacroValueStorage(
                 Config.Yaml.encodeToBufferedSink(cached, it)
             }
         }
+    }
+
+    override fun contains(key: String): Boolean = key in value()
+
+    override fun get(key: String): MacroValue? = value()[key]
+
+    override fun set(key: String, newValue: MacroValue?) {
+        update { updated(key) { newValue } }
+    }
+
+    override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) {
+        update { updated(key, modifier) }
     }
 
     companion object {

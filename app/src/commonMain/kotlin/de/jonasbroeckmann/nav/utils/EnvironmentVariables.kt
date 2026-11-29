@@ -7,3 +7,5 @@ expect object EnvironmentVariables {
 
     operator fun set(key: String, value: String?): Boolean
 }
+
+operator fun EnvironmentVariables.contains(key: String): Boolean = get(key) != null

@@ -10,13 +10,14 @@ import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.MacroTraceElement
 import de.jonasbroeckmann.nav.app.macros.contains
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope.Companion.get
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
+import de.jonasbroeckmann.nav.app.macros.expressions.evaluateToValue
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.deepEquals
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 import de.jonasbroeckmann.nav.framework.utils.exists
 import de.jonasbroeckmann.nav.framework.utils.isDirectory
 import de.jonasbroeckmann.nav.framework.utils.isRegularFile
@@ -28,12 +29,12 @@ import kotlin.collections.plus
 
 @Serializable(with = MacroCondition.Companion::class)
 sealed interface MacroCondition : MacroEvaluable<Boolean> {
-    val knownUsedProperties: Set<MacroProperty<*>>
+    val knownUsedProperties: Set<MacroProperty>
 
     @Serializable
     @SerialName("any")
     data class Any(val any: List<MacroCondition>) : MacroCondition {
-        override val knownUsedProperties: Set<MacroProperty<*>> by lazy { any.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
+        override val knownUsedProperties: Set<MacroProperty> by lazy { any.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
@@ -52,7 +53,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
     @Serializable
     @SerialName("all")
     data class All(val all: List<MacroCondition>) : MacroCondition {
-        override val knownUsedProperties: Set<MacroProperty<*>> by lazy { all.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
+        override val knownUsedProperties: Set<MacroProperty> by lazy { all.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
@@ -88,12 +89,12 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
             require(equal.size >= 2) { "${::equal.name} must have at least two elements to compare" }
         }
 
-        override val knownUsedProperties: Set<MacroProperty<*>> by lazy { equal.flatMapTo(mutableSetOf()) { it.knownUsedProperties() } }
+        override val knownUsedProperties: Set<MacroProperty> by lazy { equal.flatMapTo(mutableSetOf()) { it.knownUsedProperties() } }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): Boolean = macroTrace {
             if (expressions) {
-                val toCompare = equal.map { scope[it.asExpressionString()] }
+                val toCompare = equal.map { it.asExpressionString().evaluateToValue() }
                 return toCompare.all { it.deepEquals(toCompare[0], ignoreCase = ignoreCase) }
             } else {
                 val toCompare = equal.map { it.evaluate() }
@@ -160,7 +161,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
             if (expression) {
-                when (val value = scope[empty.asExpressionString()]) {
+                when (val value = empty.asExpressionString().evaluateToValue()) {
                     is MacroValue.Collection -> value.size == 0
                     is MacroValue.Text -> value.isEmpty()
                     null -> true
@@ -194,7 +195,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         override val knownUsedProperties by lazy { set.knownUsedProperties() }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-        override fun evaluate() = macroTrace { scope[set] != null }
+        override fun evaluate() = macroTrace { set.evaluateToValue() != null }
     }
 
     @Serializable
@@ -215,7 +216,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
-            val value = scope[contains] as? MacroValue.Collection ?: return@macroTrace false
+            val value = contains.evaluateToValue() as? MacroValue.Collection ?: return@macroTrace false
             val collection = when (value) {
                 is MacroValue.Array -> value.mapNotNull { it?.stringify(format = Textual) }
                 is MacroValue.Dictionary -> value.keys
@@ -271,7 +272,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
             KnownMacroProperty.EntryName.templateString
             when (isDirectory) {
                 KnownMacroProperty.EntryName.templateString, KnownMacroProperty.EntryPath.templateString -> {
-                    KnownMacroProperty.EntryType.get().value == KnownMacroProperty.EntryType.Value.DIRECTORY
+                    KnownMacroProperty.EntryType.get().stringify(Textual) == KnownMacroProperty.EntryType.Value.DIRECTORY
                 }
                 else -> isDirectory.evaluateToAbsolutePath().isDirectory()
             }
@@ -291,7 +292,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         override fun evaluate(): Boolean = macroTrace {
             when (isFile) {
                 KnownMacroProperty.EntryName.templateString, KnownMacroProperty.EntryPath.templateString -> {
-                    KnownMacroProperty.EntryType.get().value == KnownMacroProperty.EntryType.Value.FILE
+                    KnownMacroProperty.EntryType.get().stringify(Textual) == KnownMacroProperty.EntryType.Value.FILE
                 }
                 else -> isFile.evaluateToAbsolutePath().isRegularFile()
             }

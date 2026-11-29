@@ -2,25 +2,18 @@ package de.jonasbroeckmann.nav.app.macros.expressions
 
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
-import me.alllex.parsus.parser.Grammar
-import me.alllex.parsus.parser.Parser
-import me.alllex.parsus.parser.and
-import me.alllex.parsus.parser.map
-import me.alllex.parsus.parser.maybe
-import me.alllex.parsus.parser.or
-import me.alllex.parsus.parser.parser
-import me.alllex.parsus.parser.unaryMinus
-import me.alllex.parsus.parser.zeroOrMore
+import me.alllex.parsus.parser.*
+import me.alllex.parsus.token.RegexToken
 import me.alllex.parsus.token.regexToken
-import kotlin.collections.plus
+import kotlin.jvm.JvmInline
 
-object MacroExpressionGrammar : Grammar<MacroExpression>() {
+object MacroExpressionGrammar : Grammar<MacroExpressionNew>() {
     init {
         regexToken("""\s+""", ignored = true)
     }
 
-    private val identifier by regexToken("""[A-Za-z_][A-Za-z0-9_]*""")
-    private val number by regexToken("""\d+""") map {
+    val identifier by regexToken("""[A-Za-z_][A-Za-z0-9_]*""")
+    val number by regexToken("""\d+""") map {
         it.text.toIntOrNull() ?: throw ParserException("Invalid number: ${it.text}")
     }
     private val string by regexToken(""""([^"\\]|\\.)*"""") map {
@@ -46,40 +39,74 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
         }
     }
     private val dot by regexToken("""\.""")
+    private val comma by regexToken(""",""")
     private val leftBracket by regexToken("""\[""")
     private val rightBracket by regexToken("""]""")
     private val leftParentheses by regexToken("""\(""")
     private val rightParentheses by regexToken("""\)""")
     private val colon by regexToken(""":""")
 
-    private val key by identifier map { MacroPathExpression.Operator.Key(it.text) }
-
-    private val propertyAccess by -dot and identifier map { property -> MacroPathExpression.Operator.Key(property.text) }
-
-    private val indexAccess by -leftBracket and number and -rightBracket map { index -> MacroPathExpression.Operator.Index(index) }
-
-    private val propertyOrIndexAccesses by zeroOrMore(propertyAccess or indexAccess)
-
-    private val functionApplication by parser(firstTokens = setOf(identifier)) {
-        val name = identifier()
-        leftParentheses()
-        val argument = macroPathOperators()
-        rightParentheses()
-        argument + MacroPathExpression.Operator.Function(name.text)
+    private val macroExpression: Parser<MacroExpressionNew> by parser(firstTokens = setOf(identifier)) {
+        val base = choose(
+            functionApplication,
+            expressionRoot
+        )
+        repeatZeroOrMore(postfix).fold(base) { expression, postfix ->
+            when (postfix) {
+                is Postfix.KeyAccess -> MacroExpressionNew.Key(
+                    expression = expression,
+                    key = postfix.key
+                )
+                is Postfix.IndexAccess -> MacroExpressionNew.Index(
+                    expression = expression,
+                    index = postfix.index
+                )
+            }
+        }
     }
-
-    private val keyOrFunctionApplication by functionApplication or (key map { listOf(it) })
-
-    private val macroPathOperators: Parser<List<MacroPathExpression.Operator>>
-        by keyOrFunctionApplication and propertyOrIndexAccesses map { (a, b) -> a + b }
-
-    val macroPathExpression: Parser<MacroPathExpression> by macroPathOperators map { MacroPathExpression(it) }
 
     private val storageTypePrefix by identifier and -colon map { MacroValueStorageType(it.text) }
 
-    val macroExpression: Parser<MacroExpression> by maybe(storageTypePrefix) and macroPathExpression map { (storageType, path) ->
-        MacroExpression(storageType, path)
+    private val expressionRoot by maybe(storageTypePrefix) and identifier map { (storageType, key) ->
+        MacroExpressionNew.Root(
+            storageType = storageType,
+            key = key.text
+        )
     }
 
-    override val root: Parser<MacroExpression> get() = macroExpression
+    private val keyAccessPostfix by -dot and identifier map { Postfix.KeyAccess(it.text) }
+
+    private val indexAccessPostfix by -leftBracket and number and -rightBracket map { Postfix.IndexAccess(it) }
+
+    private val postfix by keyAccessPostfix or indexAccessPostfix
+
+    private val functionArguments by separated(
+        term = macroExpression,
+        separator = comma,
+        allowEmpty = true
+    )
+
+    private val functionApplication by identifier and
+            -leftParentheses and
+            functionArguments and
+            -rightParentheses map { (name, arguments) ->
+                Functions[name.text, arguments] ?: throw ParserException(
+                    "Function '${name.text}' with ${arguments.size} argument(s) does not exist"
+                )
+            }
+
+    override val root: Parser<MacroExpressionNew> get() = macroExpression
+
+    private sealed interface Postfix {
+        @JvmInline value class KeyAccess(val key: String) : Postfix
+        @JvmInline value class IndexAccess(val index: Int) : Postfix
+    }
+
+    infix fun RegexToken.matchesEntire(input: String) = match(input, 0) == input.length
+
+    fun requireIdentifier(input: String) {
+        require(identifier matchesEntire input) {
+            "'$input' is not a valid identifier"
+        }
+    }
 }

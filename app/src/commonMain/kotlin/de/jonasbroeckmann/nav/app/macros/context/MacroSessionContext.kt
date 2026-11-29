@@ -2,8 +2,6 @@ package de.jonasbroeckmann.nav.app.macros.context
 
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.components.Macro
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression.Companion.plus
 import de.jonasbroeckmann.nav.app.macros.values.*
 import de.jonasbroeckmann.nav.command.PartialContext
 import de.jonasbroeckmann.nav.config.Config
@@ -68,26 +66,25 @@ private class MutableMacroValueStorageView(
     private val baseStorage: MutableMacroValueStorage,
     private val key: String
 ) : MutableMacroValueStorage {
-    private fun MacroPathExpression.transformed() = MacroPathExpression.Operator.Key(this@MutableMacroValueStorageView.key) + this
-
-    override fun value(): MacroValue.Dictionary {
-        val value = baseStorage.value()[key] ?: return MacroValue.Dictionary()
-        when (value) {
-            is MacroValue.Dictionary -> return value
-            is MacroValue.Array, is MacroValue.Text -> throw IllegalStateException(
-                "Cannot construct dictionary view at '$key' in base storage: Got ${value.type.name}"
-            )
-        }
+    private fun MacroValue?.dictionaryView() = when (this) {
+        null -> MacroValue.Dictionary()
+        is MacroValue.Dictionary -> this
+        is MacroValue.Array, is MacroValue.Text -> throw IllegalStateException(
+            "Cannot construct dictionary view at '$key' in base storage: Got ${this.type.name}"
+        )
     }
 
-    override fun get(path: MacroPathExpression): MacroValue? = baseStorage[path.transformed()]
+    override fun value(): MacroValue.Dictionary = baseStorage.value()[key].dictionaryView()
 
-    override operator fun contains(path: MacroPathExpression): Boolean = path.transformed() in baseStorage
+    override operator fun contains(key: String): Boolean = key in baseStorage[this.key].dictionaryView()
 
-    override fun set(
-        path: MacroPathExpression,
-        newValue: MacroValue?
-    ) {
-        baseStorage[path.transformed()] = newValue
+    override fun get(key: String): MacroValue? = baseStorage[this.key].dictionaryView()[key]
+
+    override fun set(key: String, newValue: MacroValue?) {
+        baseStorage.modify(this.key) { it.dictionaryView().updated(key) { newValue } }
+    }
+
+    override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) {
+        baseStorage.modify(this.key) { it.dictionaryView().updated(key, modifier) }
     }
 }

@@ -20,6 +20,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.UseSerializers
+import kotlin.collections.orEmpty
 import kotlin.jvm.JvmInline
 import kotlin.reflect.KProperty1
 

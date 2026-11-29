@@ -1,20 +1,17 @@
 package de.jonasbroeckmann.nav.app.macros.values
 
-import de.jonasbroeckmann.nav.Logger
-
 class InMemoryMacroValueStorage(
-    logger: Logger,
     initial: Map<String, MacroValue> = emptyMap()
-) : MutableMacroValueStorageBase(logger) {
+) : MutableMacroValueStorage {
     private var value = MacroValue.Dictionary(initial)
 
     override fun value() = value
 
-    override fun update(updater: MacroValue.Dictionary.() -> MacroValue.Dictionary) {
-        value = value.updater()
-    }
+    override fun contains(key: String): Boolean = key in value
 
-    operator fun set(key: String, newValue: MacroValue?) {
+    override fun get(key: String): MacroValue? = value[key]
+
+    override fun set(key: String, newValue: MacroValue?) {
         if (newValue == null) {
             value -= key
         } else {
@@ -22,10 +19,5 @@ class InMemoryMacroValueStorage(
         }
     }
 
-    fun copy() = InMemoryMacroValueStorage(logger, value)
-
-    companion object {
-        context(logger: Logger)
-        operator fun invoke(initial: Map<String, MacroValue> = emptyMap()) = InMemoryMacroValueStorage(logger, initial)
-    }
+    fun copy() = InMemoryMacroValueStorage(value)
 }
