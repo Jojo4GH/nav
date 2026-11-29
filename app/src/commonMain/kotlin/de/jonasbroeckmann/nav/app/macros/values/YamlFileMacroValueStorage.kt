@@ -2,6 +2,7 @@ package de.jonasbroeckmann.nav.app.macros.values
 
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.config.Config
+import de.jonasbroeckmann.nav.framework.utils.exists
 import de.jonasbroeckmann.nav.framework.utils.sink
 import de.jonasbroeckmann.nav.framework.utils.source
 import de.jonasbroeckmann.nav.infoOnDebug
@@ -21,7 +22,12 @@ class YamlFileMacroValueStorage(
         var cached = this.cached
         if (cached == null) {
             logger.infoOnDebug { "Loading values from $file" }
-            cached = file.source().asOkioSource().use { Config.Yaml.decodeFromSource<MacroValue.Dictionary>(it) }
+            cached = if (file.exists()) {
+                file.source().asOkioSource().use { Config.Yaml.decodeFromSource<MacroValue.Dictionary>(it) }
+            } else {
+                logger.infoOnDebug { "File $file did not exist" }
+                MacroValue.Dictionary()
+            }
             this.cached = cached
         }
         return cached

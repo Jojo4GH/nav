@@ -8,9 +8,12 @@ object MacroExpressionFunctions {
     val Size = MacroExpression.Function.Unary.builder(
         name = "size",
         evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is MacroValue.Array) return@builder null
-            return@builder MacroValue.Companion(value.size.toString())
+            when (val value = argument1.evaluate()) {
+                is MacroValue.Array -> MacroValue(value.size.toString())
+                is Dictionary -> MacroValue(value.size.toString())
+                is Text -> MacroValue(value.length.toString())
+                null -> null
+            }
         }
     )
 
@@ -24,7 +27,7 @@ object MacroExpressionFunctions {
         modify = { argument1, modifier ->
             argument1.requireModifiable().modify { value ->
                 val current = value.expectValueOfTypeOrDefault(MacroValue.Array)
-                if (current.isEmpty()) throw MacroException.Companion("Cannot set last element of empty array")
+                if (current.isEmpty()) throw MacroException("Cannot set last element of empty array")
                 current.updated(current.lastIndex, modifier)
             }
         }
@@ -50,7 +53,7 @@ object MacroExpressionFunctions {
         evaluate = { argument1 ->
             val value = argument1.evaluate()
             if (value !is Dictionary) return@builder null
-            return@builder MacroValue.Array(value.keys.map { MacroValue.Companion(it) })
+            return@builder MacroValue.Array(value.keys.map { MacroValue(it) })
         }
     )
 
@@ -66,7 +69,7 @@ object MacroExpressionFunctions {
     val Type = MacroExpression.Function.Unary.builder(
         name = "type",
         evaluate = { argument1 ->
-            argument1.evaluate()?.type?.name?.let { MacroValue.Companion(it) }
+            argument1.evaluate()?.type?.name?.let { MacroValue(it) }
         }
     )
 

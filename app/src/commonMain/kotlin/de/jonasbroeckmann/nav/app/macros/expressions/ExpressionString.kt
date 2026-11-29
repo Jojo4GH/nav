@@ -25,6 +25,8 @@ value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpression>,
 
     fun tryEvaluateScopeless() = parsed().tryEvaluateScopeless()
 
+    override fun toString() = raw
+
     companion object {
         val Empty = ExpressionString("")
     }
