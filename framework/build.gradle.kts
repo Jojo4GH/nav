@@ -1,5 +1,4 @@
 import dev.detekt.gradle.Detekt
-import org.gradle.kotlin.dsl.withType
 
 plugins {
     kotlin("multiplatform")
@@ -51,6 +50,11 @@ kotlin {
 
 dependencies {
     detektPlugins("dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.0")
+}
+
+tasks.withType<Detekt>().configureEach {
+    jvmTarget.set("24")
+    exclude("io/kotest/**")
 }
 
 tasks.register("detektAll") {

@@ -23,11 +23,11 @@ import de.jonasbroeckmann.nav.framework.ui.dialog.dismissDialog
 import de.jonasbroeckmann.nav.framework.ui.dialog.updateState
 
 context(context: FullContext)
-fun DialogShowScope.defaultChoicePrompt(
+fun <V> DialogShowScope.defaultChoicePrompt(
     title: String,
-    choices: List<String>,
+    choices: List<Item<V>>,
     defaultChoice: Int = 0,
-): String? = choicePrompt(
+): Item<V>? = choicePrompt(
     title = title,
     choices = choices,
     defaultChoice = defaultChoice,
@@ -39,17 +39,17 @@ fun DialogShowScope.defaultChoicePrompt(
 
 @Suppress("detekt:LongMethod", "detekt:CyclomaticComplexMethod")
 context(stylesProvider: StylesProvider)
-fun DialogShowScope.choicePrompt(
+fun <V> DialogShowScope.choicePrompt(
     title: String,
-    choices: List<String>,
+    choices: List<Item<V>>,
     defaultChoice: Int = 0,
     showHints: Boolean,
     accessibilityDecorations: Boolean,
     keys: Config.Keys,
     autocomplete: Config.Autocomplete
-): String? {
-    val inputFilterAction: DialogKeyAction<ChoicePromptState, String?>
-    val actions = buildDialogKeyActions<ChoicePromptState, String?> {
+): Item<V>? {
+    val inputFilterAction: DialogKeyAction<ChoicePromptState<V>, Item<V>?>
+    val actions = buildDialogKeyActions<ChoicePromptState<V>, Item<V>?> {
         register(
             keys.cursor.up, keys.menu.up,
             condition = { filteredItems.isNotEmpty() },
@@ -67,7 +67,7 @@ fun DialogShowScope.choicePrompt(
             action = { input ->
                 updateState {
                     val action = autocomplete(
-                        autocompleteOn = { this },
+                        autocompleteOn = { first },
                         style = autocomplete.style.value,
                         autoNavigation = autocomplete.autoNavigation.value,
                         invertDirection = input.shift
@@ -149,7 +149,7 @@ fun DialogShowScope.choicePrompt(
                 val selectedNamePrefix = if (accessibilityDecorations) "▊" else " "
                 for ((i, choice) in filteredItems.withIndex()) {
                     val isSelected = i == cursor
-                    val decorated = choice
+                    val decorated = choice.first
                         .let { highlightFilterOccurrences(it, filter, filterMarkerStyle) }
                         .let { if (isSelected) TextStyles.inverse(it) else it }
                         .let { "\u0006$it" } // prevent filter highlighting from getting removed
@@ -175,11 +175,13 @@ fun DialogShowScope.choicePrompt(
     }
 }
 
-private data class ChoicePromptState private constructor(
-    private val filterableItems: FilterableItemListState<String>,
-    private val navigableItems: NavigableItemListState<String>
-) : FilterableItemList<ChoicePromptState, String>, NavigableItemList<ChoicePromptState, String> {
-    private fun withFilterableItems(filterableItems: FilterableItemListState<String>) = copy(
+private typealias Item<V> = Pair<String, V>
+
+private data class ChoicePromptState<V> private constructor(
+    private val filterableItems: FilterableItemListState<Item<V>>,
+    private val navigableItems: NavigableItemListState<Item<V>>
+) : FilterableItemList<ChoicePromptState<V>, Item<V>>, NavigableItemList<ChoicePromptState<V>, Item<V>> {
+    private fun withFilterableItems(filterableItems: FilterableItemListState<Item<V>>) = copy(
         filterableItems = filterableItems,
         navigableItems = navigableItems.withItems(filterableItems.filteredItems)
     )
@@ -192,7 +194,7 @@ private data class ChoicePromptState private constructor(
         filterableItems.withFilter(filter)
     )
 
-    private fun withNavigableItems(navigableItems: NavigableItemListState<String>) = copy(
+    private fun withNavigableItems(navigableItems: NavigableItemListState<Item<V>>) = copy(
         navigableItems = navigableItems
     )
 
@@ -207,27 +209,27 @@ private data class ChoicePromptState private constructor(
         navigableItems.withCursorShifted(offset)
     )
 
-    override fun withCursorOnFirst(default: Int, predicate: (String) -> Boolean) = withNavigableItems(
+    override fun withCursorOnFirst(default: Int, predicate: (Item<V>) -> Boolean) = withNavigableItems(
         navigableItems.withCursorOnFirst(default, predicate)
     )
 
-    override fun withCursorOnNext(predicate: (String) -> Boolean) = withNavigableItems(
+    override fun withCursorOnNext(predicate: (Item<V>) -> Boolean) = withNavigableItems(
         navigableItems.withCursorOnNext(predicate)
     )
 
-    override fun withCursorOnNextReverse(predicate: (String) -> Boolean) = withNavigableItems(
+    override fun withCursorOnNextReverse(predicate: (Item<V>) -> Boolean) = withNavigableItems(
         navigableItems.withCursorOnNextReverse(predicate)
     )
 
     companion object {
-        fun initial(
-            items: List<String>,
+        fun <V> initial(
+            items: List<Item<V>>,
             cursor: Int
-        ): ChoicePromptState {
+        ): ChoicePromptState<V> {
             val filterableItems = FilterableItemListState.initial(
                 unfilteredItems = items,
                 filter = "",
-                filterOn = { this },
+                filterOn = { first },
                 hiddenOn = null
             )
             return ChoicePromptState(
@@ -235,7 +237,7 @@ private data class ChoicePromptState private constructor(
                 navigableItems = NavigableItemListState.initial(
                     items = filterableItems.filteredItems,
                     cursor = cursor,
-                    filterOn = { this }
+                    filterOn = { first }
                 )
             )
         }
