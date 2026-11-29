@@ -1,10 +1,7 @@
 package de.jonasbroeckmann.nav.app.macros.values
 
 import de.jonasbroeckmann.nav.TestSpec
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroPathExpression.Operator
 import io.kotest.matchers.shouldBe
-import io.ktor.client.request.invoke
 
 class MacroValueStorageTest : TestSpec({
     test("empty storage") {

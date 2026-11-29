@@ -75,7 +75,7 @@ private class MacroCallScopeImpl private constructor(
     private val returnAction: () -> Nothing
 ) : MacroCallScope,
     MacroRunContext by rootContext,
-    MacroStorageScope by MacroStorageScopeBase(
+    MacroModificationScope by MacroModificationScopeBase(
         fullContext = rootContext.controller,
         stateProvider = rootContext.controller,
         stateUpdater = rootContext.controller,

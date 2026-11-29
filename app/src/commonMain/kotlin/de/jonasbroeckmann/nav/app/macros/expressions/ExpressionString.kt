@@ -4,7 +4,7 @@ import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import kotlinx.serialization.Serializable
@@ -33,8 +33,8 @@ value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpressionNe
 context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
 fun ExpressionString.evaluateToValue() = evaluate().evaluate()
 
-context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+context(scope: MacroModificationScope, traceContext: MacroTraceContext)
 fun ExpressionString.set(newValue: MacroValue?) = evaluate().set(newValue)
 
-context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+context(scope: MacroModificationScope, traceContext: MacroTraceContext)
 fun ExpressionString.set(newValue: String?) = evaluate().set(newValue)

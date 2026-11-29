@@ -5,7 +5,7 @@ import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
 
-interface MacroCallScope : MacroRunContext, MacroStorageScope, MacroCaller {
+interface MacroCallScope : MacroRunContext, MacroModificationScope, MacroCaller {
     val rootContext: MacroRunContext
     val parentCall: MacroCallScope?
     val currentMacro: Macro

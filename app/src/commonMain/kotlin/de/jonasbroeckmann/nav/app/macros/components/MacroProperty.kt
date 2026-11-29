@@ -3,7 +3,7 @@ package de.jonasbroeckmann.nav.app.macros.components
 import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
@@ -24,10 +24,10 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
     override fun evaluate(): MacroValue? = get()
 
     interface Mutable : MacroProperty {
-        context(_: MacroStorageScope)
+        context(_: MacroModificationScope)
         fun set(value: MacroValue?)
 
-        context(_: MacroStorageScope)
+        context(_: MacroModificationScope)
         fun modify(modifier: (MacroValue?) -> MacroValue?) = set(modifier(get()))
     }
 
@@ -58,12 +58,12 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
         fun delegated(
             name: String,
             onGet: context(MacroEvaluationScope) () -> MacroValue?,
-            onSet: context(MacroStorageScope) (MacroValue?) -> Unit
+            onSet: context(MacroModificationScope) (MacroValue?) -> Unit
         ): Mutable = object : BaseMacroProperty(name), Mutable {
             context(_: MacroEvaluationScope)
             override fun get() = onGet()
 
-            context(_: MacroStorageScope)
+            context(_: MacroModificationScope)
             override fun set(value: MacroValue?) = onSet(value)
 
             override fun toString(): String = templateString.raw
@@ -80,14 +80,14 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
         fun delegatedString(
             name: String,
             onGetString: context(MacroEvaluationScope) () -> String,
-            onSetString: context(MacroStorageScope) (String) -> Unit
+            onSetString: context(MacroModificationScope) (String) -> Unit
         ) = delegated(
             name = name,
             onGet = { MacroValue.Text(onGetString()) },
             onSet = { newValue -> onSetString(newValue.stringify(format = Textual)) }
         )
 
-        context(scope: MacroStorageScope)
+        context(scope: MacroModificationScope)
         fun MacroProperty.trySet(value: MacroValue?, printOnFail: Boolean = true) {
             if (this is Mutable) {
                 set(value)
@@ -98,7 +98,7 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
             }
         }
 
-        context(scope: MacroStorageScope)
+        context(scope: MacroModificationScope)
         fun MacroProperty.tryModify(printOnFail: Boolean = true, modifier: (MacroValue?) -> MacroValue?) {
             if (this is Mutable) {
                 modify(modifier)

@@ -6,7 +6,7 @@ import de.jonasbroeckmann.nav.app.macros.MacroException
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.context.traceWarningOnDebug
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
@@ -36,7 +36,7 @@ private class LazyExpressionStringHolder(getter: () -> String) : ExpressionStrin
 }
 
 fun interface MacroModifiable<T> {
-    context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+    context(scope: MacroModificationScope, traceContext: MacroTraceContext)
     fun modify(modifier: (T) -> T)
 }
 
@@ -70,7 +70,7 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
             return storage[key]
         }
 
-        context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+        context(scope: MacroModificationScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?): Unit = macroTrace {
             scope.storageForType(Property)?.let { knownPropertyStorage ->
                 if (storageType == null && key in knownPropertyStorage) {
@@ -102,7 +102,7 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
             return value[key]
         }
 
-        context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+        context(scope: MacroModificationScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace {
             expression.requireModifiable().modify {
                 it.expectValueOfTypeOrDefault(MacroValue.Dictionary).updated(key, modifier)
@@ -121,7 +121,7 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
             return value[index]
         }
 
-        context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+        context(scope: MacroModificationScope, traceContext: MacroTraceContext)
         override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace {
             expression.requireModifiable().modify {
                 it.expectValueOfTypeOrDefault(MacroValue.Array).updated(index, modifier)
@@ -190,7 +190,7 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
                     fun builder(
                         name: String,
                         evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpressionNew) -> MacroValue?,
-                        modify: context(MacroStorageScope, MacroTraceContext) (
+                        modify: context(MacroModificationScope, MacroTraceContext) (
                             argument1: MacroExpressionNew,
                             modifier: (MacroValue?) -> MacroValue?
                         ) -> Unit
@@ -199,7 +199,7 @@ sealed interface MacroExpressionNew : MacroEvaluable<MacroValue?>, ExpressionStr
                             context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
                             override fun evaluate() = macroTrace { evaluate(argument1) }
 
-                            context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+                            context(scope: MacroModificationScope, traceContext: MacroTraceContext)
                             override fun modify(modifier: (MacroValue?) -> MacroValue?) = macroTrace { modify(argument1, modifier) }
 
                             override fun equals(other: Any?) = other is Modifiable && identity == other.identity
@@ -380,10 +380,10 @@ private fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: MacroV
     }
 }
 
-context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+context(scope: MacroModificationScope, traceContext: MacroTraceContext)
 fun MacroExpressionNew.set(newValue: MacroValue?) = requireModifiable().modify { newValue }
 
-context(scope: MacroStorageScope, traceContext: MacroTraceContext)
+context(scope: MacroModificationScope, traceContext: MacroTraceContext)
 fun MacroExpressionNew.set(newValue: String?) = set(MacroValue(newValue))
 
 infix fun MacroExpressionNew.key(key: String) = MacroExpressionNew.Key(this, key)

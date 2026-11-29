@@ -5,7 +5,7 @@ package de.jonasbroeckmann.nav.app.macros.components
 import de.jonasbroeckmann.nav.app.context
 import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.context.MacroStorageScope
+import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
 import de.jonasbroeckmann.nav.app.macros.parseToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
@@ -136,7 +136,7 @@ sealed class KnownMacroProperty : MacroProperty {
         }
 
         class Mutable(
-            private val scope: MacroStorageScope
+            private val scope: MacroModificationScope
         ) : MutableMacroValueStorage, MacroValueStorage by Storage(scope) {
             override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) {
                 if (key !in this) {

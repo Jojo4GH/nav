@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.app.macros.values.MutableMacroValueStorage
 import de.jonasbroeckmann.nav.app.state.StateProvider
 import de.jonasbroeckmann.nav.app.state.StateUpdater
 
-open class MacroStorageScopeBase(
+open class MacroModificationScopeBase(
     fullContext: FullContext,
     stateProvider: StateProvider,
     stateUpdater: StateUpdater,
@@ -23,7 +23,7 @@ open class MacroStorageScopeBase(
         macroId = macroId,
         sharedLocalStorage = sharedLocalStorage
     ),
-    MacroStorageScope,
+    MacroModificationScope,
     StateUpdater by stateUpdater {
     override val knownMacroPropertyStorage: MutableMacroValueStorage = KnownMacroProperty.Storage.Mutable(this)
 
