@@ -12,12 +12,14 @@ import de.jonasbroeckmann.nav.app.macros.contains
 import de.jonasbroeckmann.nav.app.macros.context.MacroCallScope
 import de.jonasbroeckmann.nav.app.macros.context.traceWarning
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
+import de.jonasbroeckmann.nav.app.macros.expressions.evaluateToValue
 import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 import de.jonasbroeckmann.nav.app.state.updateState
 import de.jonasbroeckmann.nav.app.ui.dialogs.defaultChoicePrompt
 import de.jonasbroeckmann.nav.app.ui.dialogs.defaultTextPrompt
@@ -50,6 +52,7 @@ sealed interface MacroAction : MacroRunnable {
         val format: Regex? = null,
         val default: TemplateString? = null,
         val choices: List<TemplateString> = emptyList(),
+        val choicesFrom: ExpressionString? = null,
         val hideMainTable: Boolean = false,
         val resultTo: ExpressionString = DefaultMacroExpressions.ResultDefault.expressionString,
         val onChoice: Map<TemplateString, MacroActions> = emptyMap()
@@ -63,14 +66,28 @@ sealed interface MacroAction : MacroRunnable {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run() = macroTrace {
             val dialogOptions = DialogOptions(hideMainTable = hideMainTable)
-            val result = if (choices.isNotEmpty()) {
-                val evaluatedChoices = choices.map { it.evaluate() }
+
+            val evaluatedChoices = if (choices.isNotEmpty()) {
+                choices.map { it.evaluate() }.map { it to MacroValue(it) }
+            } else if (choicesFrom != null) {
+                when (val value = choicesFrom.evaluateToValue()) {
+                    is MacroValue.Array -> value.map { it.stringify(Representative) to it }
+                    is Dictionary -> value.map { (key, value) -> key to value }
+                    is Text -> listOf(value.value to value)
+                    null -> emptyList()
+                }
+            } else {
+                emptyList()
+            }
+            val result = if (evaluatedChoices.isNotEmpty()) {
                 scope.showMacroDialog(dialogOptions) {
+                    val defaultEvaluated = default?.evaluate()
+                    val defaultIndex = if (defaultEvaluated == null) 0 else evaluatedChoices.indexOfFirst { it.first == defaultEvaluated }
                     defaultChoicePrompt(
                         title = prompt.evaluate(),
                         choices = evaluatedChoices,
-                        defaultChoice = default?.evaluate()?.let { default -> evaluatedChoices.indexOf(default).takeIf { it >= 0 } } ?: 0
-                    )
+                        defaultChoice = defaultIndex
+                    )?.second
                 }
             } else {
                 scope.showMacroDialog(dialogOptions) {
@@ -79,7 +96,7 @@ sealed interface MacroAction : MacroRunnable {
                         initialText = default?.evaluate() ?: "",
                         placeholder = null,
                         validate = { input -> format?.matches(input) ?: true }
-                    )
+                    )?.let { MacroValue(it) }
                 }
             }
             if (result == null) {
@@ -88,7 +105,7 @@ sealed interface MacroAction : MacroRunnable {
             }
             resultTo.set(result)
             onChoice.forEach { (case, actions) ->
-                if (case.evaluate() == result) {
+                if (case.evaluate() == result.stringify(Representative)) {
                     actions.run()
                 }
             }

@@ -881,6 +881,7 @@ macros:
 - prompt: "..."               # The message to show (supports templates, required)
   format: null                # A regex pattern the entire input must match (optional, default: null)
   choices: []                 # A list of choices (values support templates, optional, default: [])
+  choicesFrom: null           # An expression to retrieve a list of choices from (optional, default: null)
   default: null               # The default value (supports templates, optional, default: null)
   hideMainTable: false        # Whether to hide the main table while the prompt is shown (optional, default: false)
   resultTo: "result"          # The expression to store the result in (optional, default: "result")
