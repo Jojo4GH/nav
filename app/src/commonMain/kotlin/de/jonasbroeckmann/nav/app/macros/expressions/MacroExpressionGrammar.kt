@@ -90,7 +90,7 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
             -leftParentheses and
             functionArguments and
             -rightParentheses map { (name, arguments) ->
-                Functions[name.text, arguments] ?: throw ParserException(
+                MacroExpressionFunctions[name.text, arguments] ?: throw ParserException(
                     "Function '${name.text}' with ${arguments.size} argument(s) does not exist"
                 )
             }

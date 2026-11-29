@@ -3,42 +3,19 @@ package de.jonasbroeckmann.nav.app.macros.expressions
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroException
+import de.jonasbroeckmann.nav.app.macros.MacroModifiable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.context.traceWarningOnDebug
 import de.jonasbroeckmann.nav.app.macros.macroTrace
-import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.expectValueOfTypeOrDefault
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
 import me.alllex.parsus.parser.ParseError
 import me.alllex.parsus.parser.ParsedValue
 import me.alllex.parsus.parser.parseOrNull
-
-interface TemplateStringHolder {
-    val templateString: TemplateString
-
-    // Required for correct delegation
-    override fun toString(): String // = templateString.raw
-}
-
-interface ExpressionStringHolder : TemplateStringHolder {
-    val expressionString: ExpressionString
-}
-
-private class LazyExpressionStringHolder(getter: () -> String) : ExpressionStringHolder {
-    override val expressionString: ExpressionString by lazy { ExpressionString(getter()) }
-    override val templateString: TemplateString by lazy { MacroTemplate(MacroTemplate.Placeholder(this)).templateString }
-
-    override fun toString(): String = templateString.raw
-}
-
-fun interface MacroModifiable<T> {
-    context(scope: MacroModificationScope, traceContext: MacroTraceContext)
-    fun modify(modifier: (T) -> T)
-}
 
 //TODO rename
 sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
@@ -282,102 +259,10 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
     }
 }
 
-object Functions {
-    val Size = MacroExpression.Function.Unary.builder(
-        name = "size",
-        evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is MacroValue.Array) return@builder null
-            return@builder MacroValue(value.size.toString())
-        }
-    )
-
-    val Last = MacroExpression.Function.Unary.Modifiable.builder(
-        name = "last",
-        evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is MacroValue.Array) return@builder null
-            return@builder value.lastOrNull()
-        },
-        modify = { argument1, modifier ->
-            argument1.requireModifiable().modify { value ->
-                val current = value.expectValueOfTypeOrDefault(MacroValue.Array)
-                if (current.isEmpty()) throw MacroException("Cannot set last element of empty array")
-                current.updated(current.lastIndex, modifier)
-            }
-        }
-    )
-
-    val Next = MacroExpression.Function.Unary.Modifiable.builder(
-        name = "next",
-        evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is MacroValue.Array) return@builder null
-            return@builder value.lastOrNull()
-        },
-        modify = { argument1, modifier ->
-            argument1.requireModifiable().modify { value ->
-                val current = value.expectValueOfTypeOrDefault(MacroValue.Array)
-                current.updated(current.size, modifier)
-            }
-        }
-    )
-
-    val Keys = MacroExpression.Function.Unary.builder(
-        name = "keys",
-        evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is Dictionary) return@builder null
-            return@builder MacroValue.Array(value.keys.map { MacroValue(it) })
-        }
-    )
-
-    val Values = MacroExpression.Function.Unary.builder(
-        name = "values",
-        evaluate = { argument1 ->
-            val value = argument1.evaluate()
-            if (value !is Dictionary) return@builder null
-            return@builder MacroValue.Array(value.values.toList())
-        }
-    )
-
-    val Type = MacroExpression.Function.Unary.builder(
-        name = "type",
-        evaluate = { argument1 ->
-            argument1.evaluate()?.type?.name?.let { MacroValue(it) }
-        }
-    )
-
-    private val unaryByName = listOf(
-        Size,
-        Last,
-        Next,
-        Keys,
-        Values,
-        Type
-    ).associate { it.name to it.builder }
-
-    operator fun get(name: String, argument1: MacroExpression) = unaryByName[name]?.invoke(argument1)
-
-    operator fun get(name: String, arguments: List<MacroExpression>): MacroExpression.Function? = when (arguments.size) {
-        1 -> unaryByName[name]?.invoke(arguments[0])
-        else -> null
-    }
-}
-
 context(_: MacroTraceContext)
-private fun MacroExpression.requireModifiable(): MacroExpression.Reference {
+fun MacroExpression.requireModifiable(): MacroExpression.Reference {
     if (this is MacroExpression.Reference) return this
     throw MacroException("Expression is not writable: $this")
-}
-
-context(logger: Logger, traceContext: MacroTraceContext)
-private fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: MacroValue.Type<T>): T {
-    if (this == null) return type.default
-    return type.safeCast(this) ?: run {
-        logger.traceWarningOnDebug { "Expected ${type.name}, but is ${this.type.name}. Replacing with default value" }
-        type.default
-    }
 }
 
 context(scope: MacroModificationScope, traceContext: MacroTraceContext)

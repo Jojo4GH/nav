@@ -36,7 +36,7 @@ class ExpressionStringTest : FunSpec({
     }
     test("function call") {
         val expression = ExpressionString("size(foo)").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe Functions.Size(MacroExpression("foo"))
+        expression shouldBe MacroExpressionFunctions.Size(MacroExpression("foo"))
     }
     test("unknown function call") {
         val exception = shouldThrow<ParserException> {
@@ -46,7 +46,7 @@ class ExpressionStringTest : FunSpec({
     }
     test("multiple expressions") {
         val expression = ExpressionString("size(foo.bar[42].foo2).foo3").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe Functions.Size(MacroExpression("foo").key("bar").index(42).key("foo2")).key("foo3")
+        expression shouldBe MacroExpressionFunctions.Size(MacroExpression("foo").key("bar").index(42).key("foo2")).key("foo3")
 
     }
     test("known storage type") {
