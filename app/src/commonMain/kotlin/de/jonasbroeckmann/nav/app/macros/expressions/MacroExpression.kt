@@ -16,7 +16,6 @@ import me.alllex.parsus.parser.ParsedValue
 import me.alllex.parsus.parser.parseOrNull
 
 sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
-
     override fun toString(): String
 
     sealed interface Reference : MacroExpression, MacroModifiable<MacroValue?>
@@ -101,7 +100,6 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
     ) :
         MacroExpression,
         ExpressionStringHolder by LazyExpressionStringHolder({ "$name(${arguments.joinToString(", ") { it.expressionString }})" }) {
-
         protected val identity = Identity(name, arguments)
 
         protected data class Identity(
@@ -195,6 +193,7 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
 
     companion object {
         operator fun invoke(key: String) = Root(key = key)
+
         operator fun invoke(storageType: MacroValueStorageType?, key: String) = Root(
             storageType = storageType,
             key = key

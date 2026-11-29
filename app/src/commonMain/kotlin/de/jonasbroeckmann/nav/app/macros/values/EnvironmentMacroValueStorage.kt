@@ -8,7 +8,6 @@ import de.jonasbroeckmann.nav.warningOnDebug
 class EnvironmentMacroValueStorage(
     private val logger: Logger
 ) : MutableMacroValueStorage {
-
     override fun contains(key: String): Boolean = key in EnvironmentVariables
 
     override fun get(key: String): MacroValue.Text? = EnvironmentVariables[key]?.let { MacroValue.Text(it) }

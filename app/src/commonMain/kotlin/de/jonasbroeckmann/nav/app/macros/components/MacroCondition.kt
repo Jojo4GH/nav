@@ -233,8 +233,6 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         }
     }
 
-
-
     @Serializable
     @SerialName("notContains")
     data class NotContains(
@@ -242,12 +240,14 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         val text: TemplateString? = null,
         val regex: Regex? = null,
         val ignoreCase: Boolean = false
-    ) : MacroCondition by Not(Contains(
-        contains = notContains,
-        text = text,
-        regex = regex,
-        ignoreCase = ignoreCase
-    ))
+    ) : MacroCondition by Not(
+        Contains(
+            contains = notContains,
+            text = text,
+            regex = regex,
+            ignoreCase = ignoreCase
+        )
+    )
 
     @Serializable
     @SerialName("exists")

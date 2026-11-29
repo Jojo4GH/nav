@@ -66,19 +66,7 @@ sealed interface MacroAction : MacroRunnable {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run() = macroTrace {
             val dialogOptions = DialogOptions(hideMainTable = hideMainTable)
-
-            val evaluatedChoices = if (choices.isNotEmpty()) {
-                choices.map { it.evaluate() }.map { it to MacroValue(it) }
-            } else if (choicesFrom != null) {
-                when (val value = choicesFrom.evaluateToValue()) {
-                    is MacroValue.Array -> value.map { it.stringify(Representative) to it }
-                    is Dictionary -> value.map { (key, value) -> key to value }
-                    is Text -> listOf(value.value to value)
-                    null -> emptyList()
-                }
-            } else {
-                emptyList()
-            }
+            val evaluatedChoices = evaluateChoices()
             val result = if (evaluatedChoices.isNotEmpty()) {
                 scope.showMacroDialog(dialogOptions) {
                     val defaultEvaluated = default?.evaluate()
@@ -109,6 +97,18 @@ sealed interface MacroAction : MacroRunnable {
                     actions.run()
                 }
             }
+        }
+
+        context(scope: MacroCallScope, traceContext: MacroTraceContext)
+        private fun evaluateChoices(): List<Pair<String, MacroValue?>> = when {
+            choices.isNotEmpty() -> choices.map { it.evaluate() }.map { it to MacroValue(it) }
+            choicesFrom != null -> when (val value = choicesFrom.evaluateToValue()) {
+                is MacroValue.Array -> value.map { it.stringify(Representative) to it }
+                is Dictionary -> value.map { (key, value) -> key to value }
+                is Text -> listOf(value.value to value)
+                null -> emptyList()
+            }
+            else -> emptyList()
         }
     }
 
@@ -271,7 +271,9 @@ sealed interface MacroAction : MacroRunnable {
                 path.createDirectories()
             } else {
                 if (path.parent?.exists() == false) {
-                    if (!silent) scope.traceWarning(includeTrace = false) { "Cannot create directory because its parents do not exist: $path" }
+                    if (!silent) {
+                        scope.traceWarning(includeTrace = false) { "Cannot create directory because its parents do not exist: $path" }
+                    }
                     return
                 }
                 path.createDirectories()
@@ -294,7 +296,9 @@ sealed interface MacroAction : MacroRunnable {
             val source = move.evaluateToAbsolutePath()
             val destination = to.evaluateToAbsolutePath()
             if (destination.exists() && !overwrite) {
-                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot move item because destination already exists: $destination" }
+                if (!silent) {
+                    scope.traceWarning(includeTrace = false) { "Cannot move item because destination already exists: $destination" }
+                }
                 return
             }
             if (createParents) {
@@ -316,11 +320,15 @@ sealed interface MacroAction : MacroRunnable {
         override fun run(): Unit = macroTrace {
             val path = delete.evaluateToAbsolutePath()
             if (!path.exists()) {
-                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot delete item because it does not exist: $path" }
+                if (!silent) {
+                    scope.traceWarning(includeTrace = false) { "Cannot delete item because it does not exist: $path" }
+                }
                 return
             }
             if (path.isDirectory() && !recursive && path.children().isNotEmpty()) {
-                if (!silent) scope.traceWarning(includeTrace = false) { "Cannot delete directory non-recursively because it is not empty: $path" }
+                if (!silent) {
+                    scope.traceWarning(includeTrace = false) { "Cannot delete directory non-recursively because it is not empty: $path" }
+                }
                 return
             }
             if (recursive) {

@@ -147,6 +147,7 @@ dependencies {
 }
 
 tasks.withType<Detekt>().configureEach {
+    jvmTarget.set("24")
     exclude("de/jonasbroeckmann/nav/BuildKonfig.kt")
     exclude("io/kotest/**")
 }

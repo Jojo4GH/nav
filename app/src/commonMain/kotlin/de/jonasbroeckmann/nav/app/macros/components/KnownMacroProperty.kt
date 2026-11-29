@@ -149,6 +149,7 @@ sealed class KnownMacroProperty : MacroProperty {
                     return
                 }
                 context(scope) {
+                    @Suppress("detekt:BackingPropertyNaming")
                     val _ = byName[key]?.tryModify(printOnFail = true, modifier = modifier)
                 }
             }

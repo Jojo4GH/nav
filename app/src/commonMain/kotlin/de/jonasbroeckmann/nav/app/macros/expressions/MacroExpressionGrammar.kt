@@ -16,6 +16,7 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
     val number by regexToken("""\d+""") map {
         it.text.toIntOrNull() ?: throw ParserException("Invalid number: ${it.text}")
     }
+
     private fun quotedStringParser(char: Char) = regexToken("""$char([^$char\\]|\\.)*$char""") map {
         val raw = it.text.removeSurrounding("$char")
         buildString {
@@ -49,7 +50,7 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
     private val rightParentheses by regexToken("""\)""")
     private val colon by regexToken(""":""")
 
-    private val identifierOrString by (identifier map { it.text}) or stringSingleQuote or stringDoubleQuote
+    private val identifierOrString by (identifier map { it.text }) or stringSingleQuote or stringDoubleQuote
 
     private val macroExpression: Parser<MacroExpression> by parser(firstTokens = identifierOrString.firstTokens) {
         val base = choose(
@@ -91,19 +92,19 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
         allowEmpty = true
     )
 
-    private val functionApplication by identifierOrString and
-            -leftParentheses and
-            functionArguments and
-            -rightParentheses map { (name, arguments) ->
-                MacroExpressionFunctions[name, arguments] ?: throw ParserException(
-                    "Function '$name' with ${arguments.size} argument(s) does not exist"
-                )
-            }
+    private val functionApplication by (
+        identifierOrString and -leftParentheses and functionArguments and -rightParentheses
+        ) map { (name, arguments) ->
+        MacroExpressionFunctions[name, arguments] ?: throw ParserException(
+            "Function '$name' with ${arguments.size} argument(s) does not exist"
+        )
+    }
 
     override val root: Parser<MacroExpression> get() = macroExpression
 
     private sealed interface Postfix {
         @JvmInline value class KeyAccess(val key: String) : Postfix
+
         @JvmInline value class IndexAccess(val index: Int) : Postfix
     }
 

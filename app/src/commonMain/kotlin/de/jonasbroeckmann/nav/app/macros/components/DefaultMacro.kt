@@ -4,8 +4,8 @@ import com.github.ajalt.mordant.input.KeyboardEvent
 import de.jonasbroeckmann.nav.app.macros.MacroProvider
 import de.jonasbroeckmann.nav.app.macros.components.MacroAction.*
 import de.jonasbroeckmann.nav.app.macros.components.MacroCondition.*
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionFunctions
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionFunctions
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.config.StyleString.Companion.styleString
 import de.jonasbroeckmann.nav.config.Styles
