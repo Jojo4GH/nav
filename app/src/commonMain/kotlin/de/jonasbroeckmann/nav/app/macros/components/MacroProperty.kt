@@ -5,7 +5,7 @@ import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
@@ -13,7 +13,7 @@ import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
     val name: String
 
-    val expression: MacroExpressionNew
+    val expression: MacroExpression
 
     override val expressionString get() = expression.expressionString
 
@@ -34,7 +34,7 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
     companion object {
         private abstract class BaseMacroProperty(override val name: String) : MacroProperty {
             override val expression by lazy {
-                MacroExpressionNew.Root(
+                MacroExpression.Root(
                     storageType = Property,
                     key = name
                 )

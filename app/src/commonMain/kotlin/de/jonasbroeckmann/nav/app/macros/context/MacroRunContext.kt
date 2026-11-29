@@ -5,7 +5,7 @@ import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.macros.*
 import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.macros.components.MacroCallable
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.expressions.storageTypes
 import de.jonasbroeckmann.nav.app.macros.values.InMemoryMacroValueStorage
@@ -103,8 +103,8 @@ private class MacroCallScopeImpl private constructor(
 
     context(_: MacroTraceContext)
     override fun call(
-        parameters: Iterable<Pair<MacroExpressionNew, MacroEvaluable<MacroValue?>>>?,
-        capture: Iterable<Pair<MacroExpressionNew, MacroEvaluable<MacroValue?>>>?,
+        parameters: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
+        capture: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
         returnToRoot: Boolean,
         callable: MacroCallable
     ): Unit = macroTrace(callable) {
@@ -127,7 +127,7 @@ private class MacroCallScopeImpl private constructor(
                 }
                 expression to context(this@MacroCallScopeImpl) { evaluable.evaluate() }
             }
-            ?: localStorage.value().map { (key, value) -> MacroExpressionNew(key) to value }
+            ?: localStorage.value().map { (key, value) -> MacroExpression(key) to value }
         input.forEach { (expression, value) ->
             context(subCallContext) {
                 expression.set(value)
@@ -140,7 +140,7 @@ private class MacroCallScopeImpl private constructor(
 
         val output = capture
             ?.map { (expression, evaluable) -> expression to context(subCallContext) { evaluable.evaluate() } }
-            ?: subCallContext.localStorage.value().map { (path, value) -> MacroExpressionNew.Root(PrivateLocal, path) to value }
+            ?: subCallContext.localStorage.value().map { (path, value) -> MacroExpression.Root(PrivateLocal, path) to value }
         output.forEach { (expression, value) ->
             context(this@MacroCallScopeImpl) { expression.set(value) }
         }

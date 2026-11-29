@@ -12,7 +12,7 @@ import kotlin.jvm.JvmInline
 
 @Serializable
 @JvmInline
-value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpressionNew>, CharSequence by raw {
+value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpression>, CharSequence by raw {
     fun parsed(): TemplatedExpressionString {
         if (raw.isBlank()) throw ParserException("Expression strings must not be empty")
         return TemplatedExpressionString(TemplateString(raw).parsed())

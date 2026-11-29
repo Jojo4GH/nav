@@ -6,7 +6,7 @@ import de.jonasbroeckmann.nav.app.macros.components.MacroActions
 import de.jonasbroeckmann.nav.app.macros.components.MacroCallable
 import de.jonasbroeckmann.nav.app.macros.components.MacroCondition
 import de.jonasbroeckmann.nav.app.macros.components.MacroRunnable
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializerOrNull
 
@@ -71,7 +71,7 @@ inline fun <R> MacroAction.macroTrace(block: context(MacroTraceContext) () -> R)
 )
 
 context(_: MacroTraceContext)
-inline fun <R> MacroExpressionNew.macroTrace(block: context(MacroTraceContext) () -> R): R = macroTrace(
+inline fun <R> MacroExpression.macroTrace(block: context(MacroTraceContext) () -> R): R = macroTrace(
     traceElement = { MacroTraceElement.Expression(this) },
     block = block
 )
@@ -108,7 +108,7 @@ sealed interface MacroTraceElement {
         override fun toString(): String = "action #${index + 1}"
     }
 
-    data class Expression(val expression: MacroExpressionNew) : MacroTraceElement {
+    data class Expression(val expression: MacroExpression) : MacroTraceElement {
         override fun toString(): String = "expression ${expression.expressionString}"
     }
 }

@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.app.macros.components.MacroAction
 import de.jonasbroeckmann.nav.app.macros.components.MacroActions
 import de.jonasbroeckmann.nav.app.macros.components.MacroCallable
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.withMainController
@@ -28,15 +28,15 @@ class MacroScopeTest : TestSpec({
                 )
             )
             MacroRunContext.testRun(macro) {
-                MacroExpressionNew(PrivateLocal, "my_private_var").evaluate() shouldBe null
-                MacroExpressionNew(SharedLocal, "my_private_var").evaluate() shouldBe null
-                MacroExpressionNew(PrivateLocal, "my_shared_var").evaluate() shouldBe null
-                MacroExpressionNew(SharedLocal, "my_shared_var").evaluate() shouldBe null
+                MacroExpression(PrivateLocal, "my_private_var").evaluate() shouldBe null
+                MacroExpression(SharedLocal, "my_private_var").evaluate() shouldBe null
+                MacroExpression(PrivateLocal, "my_shared_var").evaluate() shouldBe null
+                MacroExpression(SharedLocal, "my_shared_var").evaluate() shouldBe null
                 macro.run()
-                MacroExpressionNew(PrivateLocal, "my_private_var").evaluate() shouldBe MacroValue.Text("Hello private")
-                MacroExpressionNew(SharedLocal, "my_private_var").evaluate() shouldBe null
-                MacroExpressionNew(PrivateLocal, "my_shared_var").evaluate() shouldBe null
-                MacroExpressionNew(SharedLocal, "my_shared_var").evaluate() shouldBe MacroValue.Text("Hello shared")
+                MacroExpression(PrivateLocal, "my_private_var").evaluate() shouldBe MacroValue.Text("Hello private")
+                MacroExpression(SharedLocal, "my_private_var").evaluate() shouldBe null
+                MacroExpression(PrivateLocal, "my_shared_var").evaluate() shouldBe null
+                MacroExpression(SharedLocal, "my_shared_var").evaluate() shouldBe MacroValue.Text("Hello shared")
             }
         }
     }
@@ -63,10 +63,10 @@ class MacroScopeTest : TestSpec({
             )
             MacroRunContext.testRun(macro, subMacro) {
                 macro.run()
-                MacroExpressionNew(PrivateLocal, "my_private_var").evaluate() shouldBe MacroValue.Text("Hello private")
-                MacroExpressionNew(SharedLocal, "my_private_var").evaluate() shouldBe null
-                MacroExpressionNew(PrivateLocal, "my_shared_var").evaluate() shouldBe null
-                MacroExpressionNew(SharedLocal, "my_shared_var").evaluate() shouldBe MacroValue.Text("Hello shared from sub")
+                MacroExpression(PrivateLocal, "my_private_var").evaluate() shouldBe MacroValue.Text("Hello private")
+                MacroExpression(SharedLocal, "my_private_var").evaluate() shouldBe null
+                MacroExpression(PrivateLocal, "my_shared_var").evaluate() shouldBe null
+                MacroExpression(SharedLocal, "my_shared_var").evaluate() shouldBe MacroValue.Text("Hello shared from sub")
             }
         }
     }
@@ -92,39 +92,39 @@ class MacroScopeTest : TestSpec({
                 )
             )
             MacroRunContext.testRun(macro, subMacro) {
-                MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe null
-                MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe null
+                MacroExpression(PrivateSession, "my_var").evaluate() shouldBe null
+                MacroExpression(SharedSession, "my_var").evaluate() shouldBe null
                 macro.run()
-                MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello private from outer"
                 )
-                MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello shared from outer" +
                         "Hello shared from inner"
                 )
                 call(subMacro) {
-                    MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                    MacroExpression(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
                         "Hello private from inner"
                     )
-                    MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                    MacroExpression(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
                         "Hello shared from outer" +
                             "Hello shared from inner"
                     )
                     subMacro.run()
-                    MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                    MacroExpression(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
                         "Hello private from inner" +
                             "Hello private from inner"
                     )
-                    MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                    MacroExpression(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
                         "Hello shared from outer" +
                             "Hello shared from inner" +
                             "Hello shared from inner"
                     )
                 }
-                MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello private from outer"
                 )
-                MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello shared from outer" +
                         "Hello shared from inner" +
                         "Hello shared from inner"
@@ -132,11 +132,11 @@ class MacroScopeTest : TestSpec({
             }
             MacroRunContext.testRun(macro, subMacro) {
                 macro.run()
-                MacroExpressionNew(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(PrivateSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello private from outer" +
                         "Hello private from outer"
                 )
-                MacroExpressionNew(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
+                MacroExpression(SharedSession, "my_var").evaluate() shouldBe MacroValue.Text(
                     "Hello shared from outer" +
                         "Hello shared from inner" +
                         "Hello shared from inner" +

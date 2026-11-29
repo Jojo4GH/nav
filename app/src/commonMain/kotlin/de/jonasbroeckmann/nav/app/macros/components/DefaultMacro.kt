@@ -5,7 +5,7 @@ import de.jonasbroeckmann.nav.app.macros.MacroProvider
 import de.jonasbroeckmann.nav.app.macros.components.MacroAction.*
 import de.jonasbroeckmann.nav.app.macros.components.MacroCondition.*
 import de.jonasbroeckmann.nav.app.macros.expressions.Functions
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.config.StyleString.Companion.styleString
 import de.jonasbroeckmann.nav.config.Styles
@@ -76,7 +76,7 @@ sealed class DefaultMacro(
             menuOrder = 250,
             condition = NotEmpty(KnownMacroProperty.EntryName.templateString),
             actions = run {
-                val newNameVar = MacroExpressionNew("nav_rename_newName")
+                val newNameVar = MacroExpression("nav_rename_newName")
                 MacroActions(
                     Prompt(
                         prompt = TemplateString("New name:"),
@@ -129,8 +129,8 @@ sealed class DefaultMacro(
             menuOrder = 300,
             condition = NotEmpty(KnownMacroProperty.EntryName.templateString),
             actions = run {
-                val childrenVar = MacroExpressionNew("nav_delete_children")
-                val promptVar = MacroExpressionNew("nav_delete_prompt")
+                val childrenVar = MacroExpression("nav_delete_children")
+                val promptVar = MacroExpression("nav_delete_prompt")
                 MacroActions(
                     If(
                         condition = IsDirectory(KnownMacroProperty.EntryPath.templateString),

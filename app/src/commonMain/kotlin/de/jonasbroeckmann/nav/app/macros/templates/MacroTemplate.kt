@@ -6,7 +6,7 @@ import de.jonasbroeckmann.nav.app.macros.components.KnownMacroProperty
 import de.jonasbroeckmann.nav.app.macros.components.MacroProperty
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.expressions.TemplatedExpressionString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 
@@ -39,7 +39,7 @@ data class MacroTemplate private constructor(
 
         constructor(holder: ExpressionStringHolder) : this(holder.expressionString.raw)
 
-        constructor(expression: MacroExpressionNew) : this(expression.expressionString.raw)
+        constructor(expression: MacroExpression) : this(expression.expressionString.raw)
 
         constructor(property: MacroProperty) : this(property.expression)
 

@@ -16,27 +16,27 @@ class ExpressionStringTest : FunSpec({
     }
     test("key") {
         val expression = ExpressionString("foo").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew("foo")
+        expression shouldBe MacroExpression("foo")
     }
     test("key with spaces") {
         val expression = ExpressionString(" foobar ").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew("foobar")
+        expression shouldBe MacroExpression("foobar")
     }
     test("property access") {
         val expression = ExpressionString("foo.bar").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew("foo").key("bar")
+        expression shouldBe MacroExpression("foo").key("bar")
     }
     test("property access with spaces") {
         val expression = ExpressionString(" foo . barbaz ").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew("foo").key("barbaz")
+        expression shouldBe MacroExpression("foo").key("barbaz")
     }
     test("index access") {
         val expression = ExpressionString("foo[42]").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew("foo").index(42)
+        expression shouldBe MacroExpression("foo").index(42)
     }
     test("function call") {
         val expression = ExpressionString("size(foo)").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe Functions.Size(MacroExpressionNew("foo"))
+        expression shouldBe Functions.Size(MacroExpression("foo"))
     }
     test("unknown function call") {
         val exception = shouldThrow<ParserException> {
@@ -46,16 +46,16 @@ class ExpressionStringTest : FunSpec({
     }
     test("multiple expressions") {
         val expression = ExpressionString("size(foo.bar[42].foo2).foo3").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe Functions.Size(MacroExpressionNew("foo").key("bar").index(42).key("foo2")).key("foo3")
+        expression shouldBe Functions.Size(MacroExpression("foo").key("bar").index(42).key("foo2")).key("foo3")
 
     }
     test("known storage type") {
         val expression = ExpressionString("local:foo.bar").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew(PrivateLocal, "foo").key("bar")
+        expression shouldBe MacroExpression(PrivateLocal, "foo").key("bar")
     }
     test("custom storage type") {
         val expression = ExpressionString("storage:foo").tryEvaluateScopeless().shouldNotBeNull()
-        expression shouldBe MacroExpressionNew(MacroValueStorageType.Custom("storage"), "foo")
+        expression shouldBe MacroExpression(MacroValueStorageType.Custom("storage"), "foo")
 
     }
     test("invalid expression") {

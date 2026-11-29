@@ -7,7 +7,7 @@ import me.alllex.parsus.token.RegexToken
 import me.alllex.parsus.token.regexToken
 import kotlin.jvm.JvmInline
 
-object MacroExpressionGrammar : Grammar<MacroExpressionNew>() {
+object MacroExpressionGrammar : Grammar<MacroExpression>() {
     init {
         regexToken("""\s+""", ignored = true)
     }
@@ -46,18 +46,18 @@ object MacroExpressionGrammar : Grammar<MacroExpressionNew>() {
     private val rightParentheses by regexToken("""\)""")
     private val colon by regexToken(""":""")
 
-    private val macroExpression: Parser<MacroExpressionNew> by parser(firstTokens = setOf(identifier)) {
+    private val macroExpression: Parser<MacroExpression> by parser(firstTokens = setOf(identifier)) {
         val base = choose(
             functionApplication,
             expressionRoot
         )
         repeatZeroOrMore(postfix).fold(base) { expression, postfix ->
             when (postfix) {
-                is Postfix.KeyAccess -> MacroExpressionNew.Key(
+                is Postfix.KeyAccess -> MacroExpression.Key(
                     expression = expression,
                     key = postfix.key
                 )
-                is Postfix.IndexAccess -> MacroExpressionNew.Index(
+                is Postfix.IndexAccess -> MacroExpression.Index(
                     expression = expression,
                     index = postfix.index
                 )
@@ -68,7 +68,7 @@ object MacroExpressionGrammar : Grammar<MacroExpressionNew>() {
     private val storageTypePrefix by identifier and -colon map { MacroValueStorageType(it.text) }
 
     private val expressionRoot by maybe(storageTypePrefix) and identifier map { (storageType, key) ->
-        MacroExpressionNew.Root(
+        MacroExpression.Root(
             storageType = storageType,
             key = key.text
         )
@@ -95,7 +95,7 @@ object MacroExpressionGrammar : Grammar<MacroExpressionNew>() {
                 )
             }
 
-    override val root: Parser<MacroExpressionNew> get() = macroExpression
+    override val root: Parser<MacroExpression> get() = macroExpression
 
     private sealed interface Postfix {
         @JvmInline value class KeyAccess(val key: String) : Postfix

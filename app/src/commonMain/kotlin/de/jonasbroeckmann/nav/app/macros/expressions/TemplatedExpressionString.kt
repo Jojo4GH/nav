@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
 
 data class TemplatedExpressionString(
     val template: MacroTemplate
-) : MacroEvaluable<MacroExpressionNew> {
+) : MacroEvaluable<MacroExpression> {
     val knownUsedProperties: Set<KnownMacroProperty> by lazy {
         template.knownUsedProperties + (tryEvaluateScopeless()?.let { KnownMacroProperty.from(it) }.orEmpty())
     }
@@ -16,9 +16,9 @@ data class TemplatedExpressionString(
     val expressionString get() = template.templateString.asExpressionString()
 
     context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate() = MacroExpressionNew.parse(template.evaluate())
+    override fun evaluate() = MacroExpression.parse(template.evaluate())
 
-    fun tryEvaluateScopeless() = template.tryEvaluateScopeless()?.let { MacroExpressionNew.parse(it) }
+    fun tryEvaluateScopeless() = template.tryEvaluateScopeless()?.let { MacroExpression.parse(it) }
 
     override fun toString() = expressionString.raw
 }

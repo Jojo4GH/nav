@@ -6,7 +6,7 @@ import de.jonasbroeckmann.nav.app.context
 import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
-import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionNew
+import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.parseToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorage
@@ -175,17 +175,17 @@ sealed class KnownMacroProperty : MacroProperty {
             all.associateBy { it.name }
         }
 
-        fun from(expression: MacroExpressionNew): Set<KnownMacroProperty> = when (expression) {
-            is MacroExpressionNew.Root -> {
+        fun from(expression: MacroExpression): Set<KnownMacroProperty> = when (expression) {
+            is MacroExpression.Root -> {
                 if (expression.storageType is Property?) {
                     setOfNotNull(byName[expression.key])
                 } else {
                     emptySet()
                 }
             }
-            is MacroExpressionNew.Key -> from(expression.expression)
-            is MacroExpressionNew.Index -> from(expression.expression)
-            is MacroExpressionNew.Function -> expression.arguments.flatMapTo(mutableSetOf()) { from(it) }
+            is MacroExpression.Key -> from(expression.expression)
+            is MacroExpression.Index -> from(expression.expression)
+            is MacroExpression.Function -> expression.arguments.flatMapTo(mutableSetOf()) { from(it) }
         }
     }
 }
