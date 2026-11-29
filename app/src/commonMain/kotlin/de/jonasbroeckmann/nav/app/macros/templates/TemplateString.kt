@@ -22,7 +22,7 @@ value class TemplateString(val raw: String) : MacroEvaluable<String>, CharSequen
     fun knownUsedProperties() = parsed().knownUsedProperties
 
     context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate() = parsed().evaluate()
+    override fun evaluate() = parsed().evaluate(escapedPlaceholders = false)
 
     override fun toString() = raw
 

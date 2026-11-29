@@ -1,6 +1,5 @@
 package de.jonasbroeckmann.nav.app.macros.expressions
 
-import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroException
 import de.jonasbroeckmann.nav.app.macros.MacroModifiable
@@ -8,7 +7,6 @@ import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
-import de.jonasbroeckmann.nav.app.macros.context.traceWarningOnDebug
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.expectValueOfTypeOrDefault
@@ -17,7 +15,6 @@ import me.alllex.parsus.parser.ParseError
 import me.alllex.parsus.parser.ParsedValue
 import me.alllex.parsus.parser.parseOrNull
 
-//TODO rename
 sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
 
     override fun toString(): String
@@ -28,10 +25,6 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
         val storageType: MacroValueStorageType? = null,
         val key: String
     ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ listOfNotNull(storageType?.key, key).joinToString(":") }) {
-        init {
-            MacroExpressionGrammar.requireIdentifier(key)
-        }
-
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): MacroValue? = macroTrace {
             scope.storageForType(Property)?.let { knownPropertyStorage ->
@@ -68,10 +61,6 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
         val expression: MacroExpression,
         val key: String
     ) : Reference, ExpressionStringHolder by LazyExpressionStringHolder({ "${expression.expressionString}.$key" }) {
-        init {
-            MacroExpressionGrammar.requireIdentifier(key)
-        }
-
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate(): MacroValue? = macroTrace {
             val value = expression.evaluate()
@@ -113,47 +102,12 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
         MacroExpression,
         ExpressionStringHolder by LazyExpressionStringHolder({ "$name(${arguments.joinToString(", ") { it.expressionString }})" }) {
 
-//                by LazyExpressionStringHolder({ "$name(${arguments.joinToString(", ") { it.expressionString }})" })
-
-        init {
-            MacroExpressionGrammar.requireIdentifier(name)
-        }
-
         protected val identity = Identity(name, arguments)
 
         protected data class Identity(
             val name: String,
             val arguments: List<MacroExpression>
         )
-
-
-//        sealed interface Unary : Function {
-//            val argument1: MacroExpressionNew
-//
-//            sealed interface Modifiable : Unary, Reference {
-//
-//            }
-//
-//            private data class Impl(
-//                override val name: String,
-//                override val argument1: MacroExpressionNew
-//            ) : Unary, ExpressionStringHolder by LazyExpressionStringHolder({ "$name(${argument1.expressionString})" }) {
-//
-//
-//            }
-//
-//            companion object {
-//                fun builder(
-//                    name: String,
-//                    evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpressionNew) -> MacroValue?
-//                ): Builder.Unary = Builder(name) { argument1 ->
-//                    Unary.Impl(name, argument1) {
-//                        context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-//                        override fun evaluate() = macroTrace { evaluate(argument1) }
-//                    }
-//                }
-//            }
-//        }
 
         abstract class Unary private constructor(
             name: String,
@@ -240,10 +194,6 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
     }
 
     companion object {
-        private fun <F : Function> F.init() {
-            MacroExpressionGrammar.requireIdentifier(name)
-        }
-
         operator fun invoke(key: String) = Root(key = key)
         operator fun invoke(storageType: MacroValueStorageType?, key: String) = Root(
             storageType = storageType,

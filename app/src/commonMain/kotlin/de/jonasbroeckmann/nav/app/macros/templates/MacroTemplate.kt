@@ -1,6 +1,5 @@
 package de.jonasbroeckmann.nav.app.macros.templates
 
-import de.jonasbroeckmann.nav.app.macros.MacroEvaluable
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.components.KnownMacroProperty
 import de.jonasbroeckmann.nav.app.macros.components.MacroProperty
@@ -12,9 +11,12 @@ import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 
 data class MacroTemplate private constructor(
     val parts: List<Part> = emptyList()
-) : MacroEvaluable<String> {
-    sealed interface Part : MacroEvaluable<String> {
+) {
+    sealed interface Part {
         val knownUsedProperties: Set<KnownMacroProperty>
+
+        context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
+        fun evaluate(escapedPlaceholders: Boolean): String
 
         fun tryEvaluateScopeless(): String?
     }
@@ -23,7 +25,7 @@ data class MacroTemplate private constructor(
         override val knownUsedProperties: Set<Nothing> get() = emptySet()
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-        override fun evaluate() = text
+        override fun evaluate(escapedPlaceholders: Boolean) = text
 
         override fun tryEvaluateScopeless() = text
 
@@ -46,7 +48,13 @@ data class MacroTemplate private constructor(
         override val knownUsedProperties get() = expressionString.knownUsedProperties
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-        override fun evaluate() = expressionString.evaluate().evaluate().stringify(Textual)
+        override fun evaluate(escapedPlaceholders: Boolean): String {
+            val text = expressionString.evaluate().evaluate().stringify(Textual)
+            return when {
+                escapedPlaceholders -> text.replace("""\""", """\\""").replace("'", """\'""").let { "'$it'" }
+                else -> text
+            }
+        }
 
         override fun tryEvaluateScopeless() = null
 
@@ -58,7 +66,7 @@ data class MacroTemplate private constructor(
     val templateString by lazy { TemplateString(parts.joinToString("")) }
 
     context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate() = parts.joinToString("") { it.evaluate() }
+    fun evaluate(escapedPlaceholders: Boolean) = parts.joinToString("") { it.evaluate(escapedPlaceholders) }
 
     fun tryEvaluateScopeless(): String? = parts.map { it.tryEvaluateScopeless() ?: return null }.joinToString("")
 

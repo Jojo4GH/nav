@@ -22,6 +22,14 @@ class ExpressionStringTest : FunSpec({
         val expression = ExpressionString(" foobar ").tryEvaluateScopeless().shouldNotBeNull()
         expression shouldBe MacroExpression("foobar")
     }
+    test("key as single quoted string") {
+        val expression = ExpressionString("""'foo "bar'""").tryEvaluateScopeless().shouldNotBeNull()
+        expression shouldBe MacroExpression("""foo "bar""")
+    }
+    test("key as double quoted string") {
+        val expression = ExpressionString(""""foo 'bar"""").tryEvaluateScopeless().shouldNotBeNull()
+        expression shouldBe MacroExpression("foo 'bar")
+    }
     test("property access") {
         val expression = ExpressionString("foo.bar").tryEvaluateScopeless().shouldNotBeNull()
         expression shouldBe MacroExpression("foo").key("bar")

@@ -16,8 +16,8 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
     val number by regexToken("""\d+""") map {
         it.text.toIntOrNull() ?: throw ParserException("Invalid number: ${it.text}")
     }
-    private val string by regexToken(""""([^"\\]|\\.)*"""") map {
-        val raw = it.text.removeSurrounding("\"")
+    private fun quotedStringParser(char: Char) = regexToken("""$char([^$char\\]|\\.)*$char""") map {
+        val raw = it.text.removeSurrounding("$char")
         buildString {
             val iterator = raw.iterator()
             while (iterator.hasNext()) {
@@ -26,18 +26,21 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
                     append(c)
                     continue
                 }
-                if (!iterator.hasNext()) throw ParserException("Unterminated string: \"$raw\"")
+                if (!iterator.hasNext()) throw ParserException("Unterminated string: $char$raw$char")
                 c = iterator.next()
                 when (c) {
                     'n' -> append('\n')
                     'r' -> append('\r')
                     't' -> append('\t')
-                    '"' -> append('"')
+                    char -> append(char)
                     else -> append(c)
                 }
             }
         }
     }
+
+    private val stringSingleQuote by quotedStringParser('\'')
+    private val stringDoubleQuote by quotedStringParser('"')
     private val dot by regexToken("""\.""")
     private val comma by regexToken(""",""")
     private val leftBracket by regexToken("""\[""")
@@ -46,7 +49,9 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
     private val rightParentheses by regexToken("""\)""")
     private val colon by regexToken(""":""")
 
-    private val macroExpression: Parser<MacroExpression> by parser(firstTokens = setOf(identifier)) {
+    private val identifierOrString by (identifier map { it.text}) or stringSingleQuote or stringDoubleQuote
+
+    private val macroExpression: Parser<MacroExpression> by parser(firstTokens = identifierOrString.firstTokens) {
         val base = choose(
             functionApplication,
             expressionRoot
@@ -65,16 +70,16 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
         }
     }
 
-    private val storageTypePrefix by identifier and -colon map { MacroValueStorageType(it.text) }
+    private val storageTypePrefix by identifierOrString and -colon map { MacroValueStorageType(it) }
 
-    private val expressionRoot by maybe(storageTypePrefix) and identifier map { (storageType, key) ->
+    private val expressionRoot by maybe(storageTypePrefix) and identifierOrString map { (storageType, key) ->
         MacroExpression.Root(
             storageType = storageType,
-            key = key.text
+            key = key
         )
     }
 
-    private val keyAccessPostfix by -dot and identifier map { Postfix.KeyAccess(it.text) }
+    private val keyAccessPostfix by -dot and identifierOrString map { Postfix.KeyAccess(it) }
 
     private val indexAccessPostfix by -leftBracket and number and -rightBracket map { Postfix.IndexAccess(it) }
 
@@ -86,12 +91,12 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
         allowEmpty = true
     )
 
-    private val functionApplication by identifier and
+    private val functionApplication by identifierOrString and
             -leftParentheses and
             functionArguments and
             -rightParentheses map { (name, arguments) ->
-                MacroExpressionFunctions[name.text, arguments] ?: throw ParserException(
-                    "Function '${name.text}' with ${arguments.size} argument(s) does not exist"
+                MacroExpressionFunctions[name, arguments] ?: throw ParserException(
+                    "Function '$name' with ${arguments.size} argument(s) does not exist"
                 )
             }
 
@@ -103,10 +108,4 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
     }
 
     infix fun RegexToken.matchesEntire(input: String) = match(input, 0) == input.length
-
-    fun requireIdentifier(input: String) {
-        require(identifier matchesEntire input) {
-            "'$input' is not a valid identifier"
-        }
-    }
 }

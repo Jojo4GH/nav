@@ -16,7 +16,7 @@ data class TemplatedExpressionString(
     val expressionString get() = template.templateString.asExpressionString()
 
     context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
-    override fun evaluate() = MacroExpression.parse(template.evaluate())
+    override fun evaluate() = MacroExpression.parse(template.evaluate(escapedPlaceholders = true))
 
     fun tryEvaluateScopeless() = template.tryEvaluateScopeless()?.let { MacroExpression.parse(it) }
 
