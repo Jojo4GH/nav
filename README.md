@@ -979,6 +979,7 @@ There are several built-in properties, some of which can be modified to affect n
 | `separator`            |   ✅    | The separator of path elements of the current platform (e.g. `/` or `\`)                                              |
 | `debugMode`            |   ❌    | Whether nav is currently running in debug mode                                                                        |
 | `directory`            |   ✅    | The current directory inside nav                                                                                      |
+| `directoryName`            |   ✅    | The name of the current directory inside nav   |
 | `entryPath`            |   ❌    | The path of the currently highlighted entry or empty if no entry is highlighted.                                      |
 | `entryName`            |   ❌    | The name of the currently highlighted entry or empty if no entry is highlighted.                                      |
 | `entryType`            |   ❌    | The type of the currently highlighted entry.<br>Possible values are `directory`, `file`, `link`, `unknown` and empty. |

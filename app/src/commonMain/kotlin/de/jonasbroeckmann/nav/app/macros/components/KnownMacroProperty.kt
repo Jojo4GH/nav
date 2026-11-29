@@ -55,6 +55,11 @@ sealed class KnownMacroProperty : MacroProperty {
         }
     )
 
+    object DirectoryName : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
+        name = "directoryName",
+        onGetString = { state.directory.name }
+    )
+
     object EntryPath : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "entryPath",
         onGetString = { state.currentItem?.path?.toString().orEmpty() }
@@ -162,6 +167,7 @@ sealed class KnownMacroProperty : MacroProperty {
             Shell,
             Separator,
             Directory,
+            DirectoryName,
             EntryPath,
             EntryName,
             EntryType,
