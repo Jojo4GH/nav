@@ -20,7 +20,7 @@ fun runDetect(
 
     outputXmlReport.createParentDirectories()
 
-    val args = mutableListOf(DETEKT_MAIN_CLASS, "--input", inputFiles.joinToString(File.pathSeparator) { it.pathString })
+    val args = mutableListOf(DETEKT_MAIN_CLASS, "--input", inputFiles.joinToString(",") { it.pathString })
 
     if (settings.useTypeResolution) {
         val classpath = commonParameters.moduleClasspath.resolvedFiles
