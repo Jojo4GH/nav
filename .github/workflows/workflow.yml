@@ -3,29 +3,29 @@ name: Build & Check
 on: push
 
 jobs:
-  detektAll:
+  detekt:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew detektAll
+      - uses: Heapy/setup-ktc@v1
+      - run: kotlin check detekt
 
   verifyVersion:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew verifyVersion
+      - uses: Heapy/setup-ktc@v1
+      - run: kotlin check verifyVersion
 
   assemble:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew assemble
+      - uses: Heapy/setup-ktc@v1
+      - run: kotlin build -v release
 
   check:
     runs-on: ubuntu-latest
@@ -33,5 +33,5 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew check
+      - uses: Heapy/setup-ktc@v1
+      - run: kotlin check

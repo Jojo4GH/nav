@@ -1,0 +1,40 @@
+[versions]
+apache-commons-compress = "1.28.0"
+clikt = "5.1.0"
+detekt = "2.0.0-alpha.0"
+kam = "0.104.0"
+kotest = "6.2.3"
+kotlinx-coroutines = "1.11.0"
+kotlinx-datetime = "0.8.0"
+kotlinx-io = "0.9.1"
+ktor = "3.5.1"
+kommand = "2.3.0"
+ktoml = "0.7.1"
+mordant = "3.0.2"
+parsus = "0.6.1"
+
+[libraries]
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "apache-commons-compress" }
+clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+detekt-cli = { module = "dev.detekt:detekt-cli", version.ref = "detekt" }
+detekt-rules = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
+kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kam" }
+kotest-framework-engine = { module = "io.kotest:kotest-framework-engine", version.ref = "kotest" }
+kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
+kotlinx-io-okio = { module = "org.jetbrains.kotlinx:kotlinx-io-okio", version.ref = "kotlinx-io" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-contentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }
+ktor-client-winhttp = { module = "io.ktor:ktor-client-winhttp", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+kommand = { module = "com.kgit2:kommand", version.ref = "kommand" }
+ktoml-core = { module = "com.akuleshov7:ktoml-core", version.ref = "ktoml" }
+ktoml-file = { module = "com.akuleshov7:ktoml-file", version.ref = "ktoml" }
+mordant = { module = "com.github.ajalt.mordant:mordant", version.ref = "mordant" }
+mordant-coroutines = { module = "com.github.ajalt.mordant:mordant-coroutines", version.ref = "mordant" }
+mordant-markdown = { module = "com.github.ajalt.mordant:mordant-markdown", version.ref = "mordant" }
+parsus = { module = "me.alllex.parsus:parsus", version.ref = "parsus" }

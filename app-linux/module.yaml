@@ -1,0 +1,11 @@
+product:
+  type: linux/app
+  platforms:
+    - linuxX64
+#    - linuxArm64
+
+apply:
+  - //nav.module-template.yaml
+
+dependencies:
+  - //app

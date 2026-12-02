@@ -1,0 +1,78 @@
+product:
+  type: kmp/lib
+  platforms:
+    - jvm
+    - linuxX64
+#    - linuxArm64
+    - mingwX64
+
+apply:
+  - //nav.module-template.yaml
+  - //detekt.module-template.yaml
+
+description: The interactive and stylish replacement for ls & cd!
+
+settings:
+  publishing:
+    version: 1.5.2
+  junit: junit-5
+  kotlin:
+    serialization: enabled
+    powerAssert:
+      enabled: true
+      functions:
+        - io.kotest.matchers.shouldBe
+
+dependencies:
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
+  - $libs.kotlinx.io.core
+  - $libs.kotlinx.io.okio
+  - $libs.ktoml.core
+  - $libs.ktoml.file
+  - $libs.kaml
+  - $libs.clikt
+  - $libs.mordant
+  - $libs.mordant.coroutines
+  - $libs.mordant.markdown
+  - $libs.kommand
+  - $libs.ktor.client.core
+  - $libs.ktor.client.contentNegotiation
+  - $libs.ktor.serialization.kotlinx.json
+  - $libs.parsus
+  - //framework: exported
+
+dependencies@linux:
+  - $libs.ktor.client.curl
+
+dependencies@mingw:
+  - $libs.ktor.client.winhttp
+
+test-dependencies:
+  - $libs.kotest.framework.engine
+  - $libs.kotest.assertions.core
+
+test-dependencies@jvm:
+  - $libs.kotest.runner.junit5
+
+plugins:
+  build-config:
+    enabled: true
+    packageName: de.jonasbroeckmann.nav
+    fields:
+      - name: BinaryName
+        value: nav
+      - name: Version
+        value: 1.5.2
+  distribution:
+    enabled: true
+    binaryName: nav
+    packages:
+      - platform: linuxX64
+        deb: true
+      - platform: linuxArm64
+        deb: true
+      - platform: mingwX64
+        executableExtension: exe
+        archiveType: Zip
+  verify-version: enabled

@@ -1,0 +1,9 @@
+tasks:
+  generateBuildConfig:
+    action: !generateBuildConfig
+      outputDir: ${taskOutputDir}
+      settings: ${pluginSettings}
+
+generated:
+  sources:
+    - directory: ${tasks.generateBuildConfig.action.outputDir}

@@ -1,0 +1,7 @@
+product: windows/app
+
+apply:
+  - //nav.module-template.yaml
+
+dependencies:
+  - //app

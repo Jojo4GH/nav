@@ -1,0 +1,13 @@
+tasks:
+  packageAll:
+    action: !packageAll
+      buildDirectory: ${taskOutputDir}/../..
+      packagesDirectory: ${taskOutputDir}/../../packages
+      checksumsDirectory: ${taskOutputDir}/../../checksums
+      version: ${module.settings.publishing.pom.description}
+      description: ${module.settings.publishing.pom.description}
+      settings: ${pluginSettings}
+
+commands:
+  - name: packageAll
+    performedBy: packageAll

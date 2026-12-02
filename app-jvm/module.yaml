@@ -1,0 +1,7 @@
+product: jvm/app
+
+apply:
+  - //nav.module-template.yaml
+
+dependencies:
+  - //app

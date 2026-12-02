@@ -1,0 +1,1 @@
+fun main(args: Array<String>) = de.jonasbroeckmann.nav.main(args)
