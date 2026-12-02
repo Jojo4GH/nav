@@ -3,4 +3,5 @@
 /.kotlin
 /.vscode
 
-build
+build/
+build-*/
