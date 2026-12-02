@@ -20,16 +20,17 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
+      - uses: Heapy/setup-ktc@v1
       - if: github.ref_type == 'tag'
-        run: ./kotlin check verifyVersion
+        run: kotlin check verifyVersion
         env:
           NAV_VERIFY_VERSION: ${{ github.ref_name }}
       - if: inputs.version != ''
-        run: ./kotlin check verifyVersion
+        run: kotlin check verifyVersion
         env:
           NAV_VERIFY_VERSION: ${{ inputs.version }}
       - if: github.ref_type != 'tag' && inputs.version == ''
-        run: ./kotlin check verifyVersion
+        run: kotlin check verifyVersion
 
   packageAll:
     runs-on: ubuntu-latest
@@ -39,8 +40,9 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - run: ./kotlin build -v release
-      - run: ./kotlin do packageAll
+      - uses: Heapy/setup-ktc@v1
+      - run: kotlin build -v release
+      - run: kotlin do packageAll
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
