@@ -1,8 +1,5 @@
 name: Package
 
-env:
-  KOTLIN_CLI_NO_WELCOME_BANNER: "1"
-
 on:
   push:
     tags:

@@ -2,9 +2,6 @@ name: Build & Check
 
 on: push
 
-env:
-  KOTLIN_CLI_NO_WELCOME_BANNER: "1"
-
 jobs:
   detekt:
     runs-on: ubuntu-latest
