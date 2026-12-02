@@ -34,7 +34,7 @@ fun runDetect(
 
     val rulesetClasspath = settings.rulesetClasspath.resolvedFiles
     if (rulesetClasspath.isNotEmpty()) {
-        args += listOf("--plugins", rulesetClasspath.joinToString(File.pathSeparator))
+        args += listOf("--plugins", rulesetClasspath.joinToString(","))
     }
 
     args += listOf("--report", "xml:$outputXmlReport")
