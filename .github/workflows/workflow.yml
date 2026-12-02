@@ -2,30 +2,30 @@ name: Build & Check
 
 on: push
 
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: "1"
+
 jobs:
-  detektAll:
+  detekt:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew detektAll
+      - run: ./kotlin check detekt
 
   verifyVersion:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew verifyVersion
+      - run: ./kotlin check verifyVersion
 
   assemble:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew assemble
+      - run: ./kotlin build -v release
 
   check:
     runs-on: ubuntu-latest
@@ -33,5 +33,4 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
-      - uses: ./.github/actions/gradle-setup-action
-      - run: ./gradlew check
+      - run: ./kotlin check

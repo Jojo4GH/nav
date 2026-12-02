@@ -1,0 +1,16 @@
+modules:
+  - app
+  - app-jvm
+  - app-linux
+  - app-windows
+  - framework
+  - plugins/build-config
+  - plugins/detekt
+  - plugins/distribution
+  - plugins/verify-version
+
+plugins:
+  - ./plugins/build-config
+  - ./plugins/detekt
+  - ./plugins/distribution
+  - ./plugins/verify-version

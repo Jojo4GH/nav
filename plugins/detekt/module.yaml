@@ -1,0 +1,7 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: detekt
+  settingsClass: Settings
+
+# No hard dependency on detekt itself — resolved dynamically via Classpath in plugin.yaml

@@ -1,0 +1,10 @@
+tasks:
+  verifyVersion:
+    action: !verifyVersion
+      actualVersion: ${module.settings.publishing.version}
+      moduleFile: ${module.rootDir}/module.yaml
+      pkgbuildFile: ${project.rootDir}/install/PKGBUILD
+
+checks:
+  - performedBy: verifyVersion
+    name: verifyVersion

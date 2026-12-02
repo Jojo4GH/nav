@@ -1,0 +1,21 @@
+product:
+  type: kmp/lib
+  platforms:
+    - jvm
+    - linuxX64
+    - linuxArm64
+    - mingwX64
+
+apply:
+  - //nav.module-template.yaml
+  - //detekt.module-template.yaml
+
+dependencies:
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
+  - $libs.kotlinx.io.core
+  - $libs.kotlinx.io.okio
+  - $libs.clikt
+  - $libs.mordant
+  - $libs.mordant.coroutines
+  - $libs.kommand

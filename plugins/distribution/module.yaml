@@ -1,0 +1,8 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: distribution
+  settingsClass: Settings
+
+dependencies:
+  - $libs.commons.compress

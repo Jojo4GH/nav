@@ -1,6 +1,5 @@
 package de.jonasbroeckmann.nav.update
 
-import de.jonasbroeckmann.nav.BuildKonfig
 import de.jonasbroeckmann.nav.Constants
 import kotlin.text.get
 
@@ -45,7 +44,7 @@ data class Version(
         }
 
         val Current by lazy {
-            of(Constants.Version) ?: throw AssertionError("Could not parse current version '${BuildKonfig.VERSION}'")
+            of(Constants.Version) ?: throw AssertionError("Could not parse current version '${Constants.Version}'")
         }
     }
 }

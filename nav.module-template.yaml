@@ -1,0 +1,12 @@
+settings:
+  kotlin:
+    version: 2.4.21
+    freeCompilerArgs:
+      - "-Xexplicit-context-arguments"
+      - "-Xcollection-literals"
+      - "-Xintrinsic-const-evaluation"
+      - "-Xallow-returns-result-of"
+      - "-Xcontext-sensitive-resolution"
+      - "-Xexpect-actual-classes"
+      - "-Xreturn-value-checker=check"
+      - "-Xconsistent-data-class-copy-visibility"
