@@ -27,9 +27,11 @@ fun packageAll(
     @Output packagesDirectory: Path,
     @Output checksumsDirectory: Path,
     version: String?,
+    description: String?,
     settings: Settings,
 ) {
     requireNotNull(version)
+    requireNotNull(description)
     var error = false
 
     packagesDirectory.createDirectories()
@@ -39,6 +41,7 @@ fun packageAll(
                 buildDirectory = buildDirectory,
                 binaryName = settings.binaryName,
                 version = version,
+                description = description,
                 pkg = pkg,
                 packagesDirectory = packagesDirectory
             )
@@ -59,7 +62,14 @@ fun packageAll(
     check(!error) { "✗ Packaging failed" }
 }
 
-private fun packageNativeExecutable(buildDirectory: Path, binaryName: String, version: String, pkg: Package, packagesDirectory: Path) {
+private fun packageNativeExecutable(
+    buildDirectory: Path,
+    binaryName: String,
+    version: String,
+    description: String,
+    pkg: Package,
+    packagesDirectory: Path
+) {
     println("Packaging native executable for ${pkg.platform} (${pkg.variant}) ...")
 
     val executable = nativeExecutablePath(
@@ -112,7 +122,7 @@ private fun packageNativeExecutable(buildDirectory: Path, binaryName: String, ve
             architecture = architecture,
             maintainer = "Jojo4GH",
             homepage = "https://github.com/Jojo4GH/nav",
-            shortDescription = "The interactive and stylish replacement for ls & cd!"
+            shortDescription = description.lineSequence().first()
         )
         println("✓ Created package $debFile")
     }

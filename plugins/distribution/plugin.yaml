@@ -4,7 +4,8 @@ tasks:
       buildDirectory: ${taskOutputDir}/../..
       packagesDirectory: ${taskOutputDir}/../../packages
       checksumsDirectory: ${taskOutputDir}/../../checksums
-      version: ${module.settings.publishing.version}
+      version: ${module.settings.publishing.pom.description}
+      description: ${module.settings.publishing.pom.description}
       settings: ${pluginSettings}
 
 commands:
