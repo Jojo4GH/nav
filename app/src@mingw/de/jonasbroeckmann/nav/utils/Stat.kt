@@ -6,10 +6,9 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.io.files.Path
 import platform.posix.*
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalTime::class)
+@OptIn(ExperimentalForeignApi::class)
 actual fun stat(path: Path): StatResult = memScoped {
     val result: stat = alloc()
 //    OpenF

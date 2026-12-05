@@ -20,7 +20,7 @@ class EnvironmentMacroValueStorage(
         EnvironmentVariables[key] = newValue?.value
     }
 
-    override fun value() = MacroValue.Dictionary(EnvironmentVariables.get().mapValues { (_, value) -> MacroValue.Text(value) })
+    override fun value() = MacroValue.Dictionary(EnvironmentVariables.get().mapValues { [_, value] -> MacroValue.Text(value) })
 
     companion object {
         context(logger: Logger)

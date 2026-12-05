@@ -38,7 +38,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
-            any.withIndex().any { (i, condition) ->
+            any.withIndex().any { [i, condition] ->
                 macroTrace({ MacroTraceElement.ConditionAtIndex(i, condition) }) {
                     condition.evaluate()
                 }
@@ -57,7 +57,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
         override fun evaluate() = macroTrace {
-            all.withIndex().all { (i, condition) ->
+            all.withIndex().all { [i, condition] ->
                 macroTrace({ MacroTraceElement.ConditionAtIndex(i, condition) }) {
                     condition.evaluate()
                 }

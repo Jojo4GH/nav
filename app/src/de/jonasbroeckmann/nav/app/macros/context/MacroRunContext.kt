@@ -121,14 +121,14 @@ private class MacroCallScopeImpl private constructor(
         )
 
         val input = parameters
-            ?.map { (expression, evaluable) ->
+            ?.map { [expression, evaluable] ->
                 if (!expression.storageTypes().all { it is PrivateLocal? }) {
                     throw MacroException("'$expression' accesses non-local storage")
                 }
                 expression to context(this@MacroCallScopeImpl) { evaluable.evaluate() }
             }
             ?: localStorage.value().map { (key, value) -> MacroExpression(key) to value }
-        input.forEach { (expression, value) ->
+        input.forEach { [expression, value] ->
             context(subCallContext) {
                 expression.set(value)
             }
@@ -139,9 +139,9 @@ private class MacroCallScopeImpl private constructor(
         }
 
         val output = capture
-            ?.map { (expression, evaluable) -> expression to context(subCallContext) { evaluable.evaluate() } }
-            ?: subCallContext.localStorage.value().map { (path, value) -> MacroExpression.Root(PrivateLocal, path) to value }
-        output.forEach { (expression, value) ->
+            ?.map { [expression, evaluable] -> expression to context(subCallContext) { evaluable.evaluate() } }
+            ?: subCallContext.localStorage.value().map { [path, value] -> MacroExpression.Root(PrivateLocal, path) to value }
+        output.forEach { [expression, value] ->
             context(this@MacroCallScopeImpl) { expression.set(value) }
         }
 

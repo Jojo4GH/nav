@@ -368,7 +368,7 @@ data class Config private constructor(
                     context.printlnOnDebug { "Could not find config, using default" }
                     return Default to null
                 }
-                val (_, extension) = path.nameAndExtension
+                val [_, extension] = path.nameAndExtension
                 val config = when (extension?.lowercase()) {
                     "yaml", "yml" -> loadFromYaml(path)
                     "toml" -> loadFromToml(path)

@@ -26,6 +26,10 @@ class FillLayout(
 
         val fillRendered = fill(availableLines)?.render(t, width = width) ?: Lines(emptyList())
 
-        return Lines(topRendered.lines + fillRendered.lines + bottomRendered.lines)
+        return Lines(buildList {
+            addAll(topRendered.lines)
+            addAll(fillRendered.lines)
+            addAll(bottomRendered.lines)
+        })
     }
 }

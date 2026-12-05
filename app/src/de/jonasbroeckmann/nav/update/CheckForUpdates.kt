@@ -23,7 +23,10 @@ import io.ktor.client.request.accept
 import io.ktor.client.request.get
 import io.ktor.http.ContentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -37,6 +40,7 @@ suspend fun checkForUpdates(): CheckForUpdatesResult {
             accept(ContentType("application", "vnd.github+json"))
         }
     } catch (e: Exception) {
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
         return CheckForUpdatesResult.Error("While fetching releases: ${e.message}")
     }
     if (!response.status.isSuccess()) {
@@ -47,6 +51,7 @@ suspend fun checkForUpdates(): CheckForUpdatesResult {
     val allReleases = try {
         response.body<List<GitHubRelease>>()
     } catch (e: Exception) {
+        if (e is CancellationException) currentCoroutineContext().ensureActive()
         return CheckForUpdatesResult.Error("While parsing releases: ${e.message}")
     }
     context.printlnOnDebug { "Found ${allReleases.size} total release(s)" }
@@ -56,13 +61,13 @@ suspend fun checkForUpdates(): CheckForUpdatesResult {
         .mapNotNull { release -> release.version?.let { it to release } }
         .let {
             if (Version.Current.isStable) {
-                it.filter { (version) -> version.isStable }
+                it.filter { [version] -> version.isStable }
             } else {
                 it
             }
         }
-        .filter { (version) -> version > Version.Current }
-        .sortedByDescending { (version) -> version }
+        .filter { [version] -> version > Version.Current }
+        .sortedByDescending { [version] -> version }
         .toList()
     context.printlnOnDebug { "Found ${newerReleases.size} newer release(s)" }
 
@@ -93,7 +98,7 @@ sealed interface CheckForUpdatesResult {
     ) : CheckForUpdatesResult {
         context(context: PartialContext)
         fun print(includeReleaseNotes: Boolean = true) {
-            val (latestVersion, latestRelease) = newerReleases.first()
+            val [latestVersion, latestRelease] = newerReleases.first()
             context.info("✦ A new version of $BinaryName is available: $latestVersion (current: ${Version.Current})")
 
             val releaseTime = (latestRelease.publishedAt ?: latestRelease.createdAt)
@@ -113,7 +118,7 @@ sealed interface CheckForUpdatesResult {
 
         context(logger: TerminalLogger)
         private fun Pair<Version, GitHubRelease>.buildReleaseNote() = verticalLayout {
-            val (version, release) = this@buildReleaseNote
+            val [version, release] = this@buildReleaseNote
             val titleStyle = logger.terminal.theme.style("style1")
             cell(
                 HorizontalRule(

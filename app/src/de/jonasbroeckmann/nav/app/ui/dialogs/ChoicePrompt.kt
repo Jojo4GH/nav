@@ -66,14 +66,14 @@ fun <V> DialogShowScope.choicePrompt(
             condition = { unfilteredItems.isNotEmpty() },
             action = { input ->
                 updateState {
-                    val action = autocomplete(
+                    val (newState, autoNavigate) = autocomplete(
                         autocompleteOn = { first },
                         style = autocomplete.style.value,
                         autoNavigation = autocomplete.autoNavigation.value,
                         invertDirection = input.shift
                     )
-                    action.autoNavigate?.let { item -> dismissDialog(item) }
-                    action.newState
+                    autoNavigate?.let { item -> dismissDialog(item) }
+                    newState
                 }
             }
         )
@@ -147,7 +147,7 @@ fun <V> DialogShowScope.choicePrompt(
                 val filterMarkerStyle = styles.filterMarker + TextStyles.bold
                 val unselectedNamePrefix = " "
                 val selectedNamePrefix = if (accessibilityDecorations) "▊" else " "
-                for ((i, choice) in filteredItems.withIndex()) {
+                for ([i, choice] in filteredItems.withIndex()) {
                     val isSelected = i == cursor
                     val decorated = choice.first
                         .let { highlightFilterOccurrences(it, filter, filterMarkerStyle) }

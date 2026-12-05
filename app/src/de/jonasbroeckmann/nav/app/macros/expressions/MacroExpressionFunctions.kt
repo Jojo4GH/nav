@@ -80,7 +80,7 @@ object MacroExpressionFunctions {
         Keys,
         Values,
         Type
-    ).associate { it.name to it.builder }
+    ).associate { (name, builder) -> name to builder }
 
     operator fun get(name: String, argument1: MacroExpression) = unaryByName[name]?.invoke(argument1)
 

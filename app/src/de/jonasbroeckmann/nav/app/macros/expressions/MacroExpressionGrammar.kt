@@ -73,7 +73,7 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
 
     private val storageTypePrefix by identifierOrString and -colon map { MacroValueStorageType(it) }
 
-    private val expressionRoot by maybe(storageTypePrefix) and identifierOrString map { (storageType, key) ->
+    private val expressionRoot by maybe(storageTypePrefix) and identifierOrString map { [storageType, key] ->
         MacroExpression.Root(
             storageType = storageType,
             key = key
@@ -94,7 +94,7 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
 
     private val functionApplication by (
         identifierOrString and -leftParentheses and functionArguments and -rightParentheses
-        ) map { (name, arguments) ->
+        ) map { [name, arguments] ->
         MacroExpressionFunctions[name, arguments] ?: throw ParserException(
             "Function '$name' with ${arguments.size} argument(s) does not exist"
         )

@@ -46,7 +46,7 @@ fun Path.sink(append: Boolean = false) = SystemFileSystem.sink(this, append = ap
 fun Path.source() = SystemFileSystem.source(this)
 
 val Path.nameAndExtension: Pair<String, String?> get() = Regex("""(.+)\.([^.]+)""").matchEntire(name)?.destructured
-    ?.let { (name, extension) -> name to extension }
+    ?.let { [name, extension] -> name to extension }
     ?: (name to null)
 
 operator fun Path.div(child: String) = Path(this, child)

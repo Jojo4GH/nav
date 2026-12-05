@@ -11,9 +11,7 @@ import de.jonasbroeckmann.nav.utils.StatResult
 import de.jonasbroeckmann.nav.utils.error
 import de.jonasbroeckmann.nav.utils.stat
 import kotlinx.io.files.Path
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 internal abstract class NativeEntry(override val path: Path) : Entry {
     private var statError: String? = null
     protected val statResult: StatResult by lazy {

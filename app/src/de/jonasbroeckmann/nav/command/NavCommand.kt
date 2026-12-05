@@ -306,7 +306,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
             return
         }
 
-        val (config, currentConfigPath) = Config.load()
+        val [config, currentConfigPath] = Config.load()
 
         if (currentConfigPath != null) {
             printlnOnDebug { "Loaded config from: $currentConfigPath" }

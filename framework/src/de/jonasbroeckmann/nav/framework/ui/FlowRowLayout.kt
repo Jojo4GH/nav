@@ -47,7 +47,7 @@ class FlowRowLayout(
         val usedItems = mutableListOf<Pair<Widget, WidthRange>>()
         var usedWidth = 0
         while (remainingItems.isNotEmpty()) {
-            val (_, itemWidthRange) = remainingItems.first()
+            val [_, itemWidthRange] = remainingItems.first()
             val itemMinWidth = itemWidthRange.min
             val appendWidth = if (usedItems.isEmpty()) itemMinWidth else itemSpacing + itemMinWidth
             if (usedWidth + appendWidth > width) break
@@ -58,7 +58,7 @@ class FlowRowLayout(
             usedItems += remainingItems.removeFirst()
         }
 
-        val renderedItems = usedItems.map { (item, itemWidthRange) -> item.render(t, itemWidthRange.min) }
+        val renderedItems = usedItems.map { [item, itemWidthRange] -> item.render(t, itemWidthRange.min) }
         val renderedItemsWithSpacing = spaceItems(
             items = renderedItems,
             additionalSpacing = itemSpacing,
@@ -91,10 +91,14 @@ private fun spaceItems(items: List<Lines>, additionalSpacing: Int, unusedWidth: 
         LEFT -> items.insertInBetween(spacer(additionalSpacing)) + spacer(unusedWidth)
         RIGHT -> listOf(spacer(unusedWidth)) + items.insertInBetween(spacer(additionalSpacing))
         CENTER -> {
-            val (spacer1, spacer2) = computeFairDivisions(unusedWidth, 2)
+            val [spacer1, spacer2] = computeFairDivisions(unusedWidth, 2)
                 .map { spacer(it) }
                 .toList()
-            listOf(spacer1) + items.insertInBetween(spacer(additionalSpacing)) + spacer2
+            buildList {
+                this += spacer1
+                this += items.insertInBetween(spacer(additionalSpacing))
+                this += spacer2
+            }
         }
         JUSTIFY -> {
             val spacers = computeFairDivisions(unusedWidth, items.size - 1)

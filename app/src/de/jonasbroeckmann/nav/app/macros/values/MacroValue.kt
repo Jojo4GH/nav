@@ -177,7 +177,7 @@ sealed interface MacroValue {
         }
 
         context(logger: Logger, traceContext: MacroTraceContext)
-        fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: MacroValue.Type<T>): T {
+        fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: Type<T>): T {
             if (this == null) return type.default
             return type.safeCast(this) ?: run {
                 logger.traceWarningOnDebug { "Expected ${type.name}, but is ${this.type.name}. Replacing with default value" }

@@ -26,7 +26,7 @@ internal class StackBasedInputController(
 
     private data object NoInputMode : InputMode(null)
 
-    private val inputModeStack = mutableListOf<InputModeStackEntry>(
+    private val inputModeStack = mutableListOf(
         InputModeStackEntry(NoInputMode)
     )
 
