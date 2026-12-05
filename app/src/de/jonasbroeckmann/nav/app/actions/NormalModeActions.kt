@@ -90,8 +90,7 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
             updateState {
                 val (newState, autoNavigate) = autocomplete(
                     autocompleteOn = { path.name },
-                    style = config.autocomplete.style.value,
-                    autoNavigation = config.autocomplete.autoNavigation.value,
+                    autocomplete = config.autocomplete,
                     invertDirection = input.shift
                 )
                 if (autoNavigate != null) {

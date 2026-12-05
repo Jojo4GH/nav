@@ -1,49 +1,28 @@
-package de.jonasbroeckmann.nav.app.ui.dialogs
+package de.jonasbroeckmann.nav.framework.ui.dialog
 
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.TextAlign.LEFT
 import com.github.ajalt.mordant.rendering.TextStyles
 import com.github.ajalt.mordant.table.verticalLayout
-import de.jonasbroeckmann.nav.app.ui.buildDefaultHints
-import de.jonasbroeckmann.nav.app.ui.render
-import de.jonasbroeckmann.nav.config.ConfigProvider
-import de.jonasbroeckmann.nav.config.StylesProvider
-import de.jonasbroeckmann.nav.config.config
-import de.jonasbroeckmann.nav.config.styles
 import de.jonasbroeckmann.nav.framework.action.DialogKeyAction
 import de.jonasbroeckmann.nav.framework.action.KeyAction
 import de.jonasbroeckmann.nav.framework.action.buildDialogKeyActions
 import de.jonasbroeckmann.nav.framework.action.handle
 import de.jonasbroeckmann.nav.framework.action.register
 import de.jonasbroeckmann.nav.framework.semantics.updateTextField
+import de.jonasbroeckmann.nav.framework.ui.ActionRenderer
+import de.jonasbroeckmann.nav.framework.ui.BasicStylesProvider
+import de.jonasbroeckmann.nav.framework.ui.HintsBuilder
 import de.jonasbroeckmann.nav.framework.ui.appendTextFieldContent
-import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
-import de.jonasbroeckmann.nav.framework.ui.dialog.dismissDialog
-import de.jonasbroeckmann.nav.framework.ui.dialog.updateState
+import de.jonasbroeckmann.nav.framework.ui.styles
 
-context(_: StylesProvider, _: ConfigProvider)
-fun DialogShowScope.defaultTextPrompt(
-    title: String,
-    initialText: String = "",
-    placeholder: String? = null,
-    validate: (String) -> Boolean = { true },
-): String? = textPrompt(
-    title = title,
-    initialText = initialText,
-    placeholder = placeholder,
-    validate = validate,
-    showHints = !config.hideHints,
-    submitKey = config.keys.submit,
-    clearKey = config.keys.filter.clear,
-    cancelKey = config.keys.cancel
-)
-
-context(stylesProvider: StylesProvider)
+context(stylesProvider: BasicStylesProvider)
 fun DialogShowScope.textPrompt(
     title: String,
     initialText: String = "",
     placeholder: String? = null,
-    showHints: Boolean,
+    hintsBuilder: HintsBuilder?,
+    actionRenderer: ActionRenderer,
     submitKey: KeyboardEvent,
     clearKey: KeyboardEvent? = null,
     cancelKey: KeyboardEvent? = null,
@@ -105,10 +84,10 @@ fun DialogShowScope.textPrompt(
                     )
                 }
             )
-            if (showHints) {
+            if (hintsBuilder != null) {
                 cell(
-                    buildDefaultHints {
-                        addActions(actions, this@inputDialog, inputMode) { render() }
+                    hintsBuilder {
+                        addActions(actions, this@inputDialog, inputMode) { actionRenderer() }
                         if (!validate(text)) {
                             add { (TextStyles.dim + styles.danger)("input not valid") }
                         }

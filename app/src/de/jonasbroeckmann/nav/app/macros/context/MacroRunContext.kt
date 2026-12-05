@@ -10,7 +10,7 @@ import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.expressions.storageTypes
 import de.jonasbroeckmann.nav.app.macros.values.InMemoryMacroValueStorage
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.ui.dialogs.macroDialogDecorator
+import de.jonasbroeckmann.nav.app.ui.macroDialogDecorator
 import de.jonasbroeckmann.nav.dangerThrowable
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope

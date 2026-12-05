@@ -21,8 +21,8 @@ import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.eval
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
 import de.jonasbroeckmann.nav.app.state.updateState
-import de.jonasbroeckmann.nav.app.ui.dialogs.defaultChoicePrompt
-import de.jonasbroeckmann.nav.app.ui.dialogs.defaultTextPrompt
+import de.jonasbroeckmann.nav.app.ui.defaultChoicePrompt
+import de.jonasbroeckmann.nav.app.ui.defaultTextPrompt
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.utils.atomicMove
 import de.jonasbroeckmann.nav.framework.utils.children

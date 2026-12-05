@@ -11,9 +11,9 @@ import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.state.StateProvider
 import de.jonasbroeckmann.nav.app.state.state
-import de.jonasbroeckmann.nav.app.ui.style
 import de.jonasbroeckmann.nav.config.StyleString
 import de.jonasbroeckmann.nav.config.StylesProvider
+import de.jonasbroeckmann.nav.config.style
 import de.jonasbroeckmann.nav.config.styles
 import de.jonasbroeckmann.nav.utils.KeyboardEventAsStringSerializer
 import kotlinx.serialization.SerialName
