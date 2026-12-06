@@ -23,7 +23,7 @@ class MenuActions(context: FullContext) : FullContext by context {
                 description = { macro.computeMenuDescription() },
                 style = { macro.computeStyle() },
                 condition = { macro.computeCondition() },
-                action = { runMacro(macro) }
+                action = { contextOf<MainController>().runMacro(macro) }
             )
         }.toTypedArray(),
         *config.entryMacros.map { macro ->
@@ -32,7 +32,7 @@ class MenuActions(context: FullContext) : FullContext by context {
                 style = { currentItem.style },
                 hidden = { currentItem == null },
                 condition = { macro.computeCondition() },
-                action = { runEntryMacro(macro) }
+                action = { contextOf<MainController>().runEntryMacro(macro) }
             )
         }.toTypedArray(),
         1000 to MenuAction(
@@ -58,7 +58,7 @@ class MenuActions(context: FullContext) : FullContext by context {
                 if (command.isNullOrBlank()) {
                     updateState { withCommand(null) }
                 } else {
-                    runMacro(DefaultMacro.RunCommand.macro)
+                    contextOf<MainController>().runMacro(DefaultMacro.RunCommand.macro)
                 }
             }
         ),
