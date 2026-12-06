@@ -4,7 +4,6 @@ package de.jonasbroeckmann.nav.app.macros.components
 
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.context
-import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
