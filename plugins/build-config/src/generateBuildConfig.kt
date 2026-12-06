@@ -61,13 +61,3 @@ private fun String.toKotlinLiteral(type: Settings.Field.Type) = when (type) {
     Settings.Field.Type.Double -> "${toDouble()}"
     Settings.Field.Type.Boolean -> "${toBooleanStrict()}"
 }
-
-@Suppress("ConstPropertyName")
-internal data object ExampleBuildConfig {
-    const val String: String = "a string"
-    const val Int: Int = 1
-    const val Long: Long = 1L
-    const val Float: Float = 1.0f
-    const val Double: Double = 1.0
-    const val Boolean: Boolean = true
-}

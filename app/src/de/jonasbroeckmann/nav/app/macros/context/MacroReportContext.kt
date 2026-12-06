@@ -12,11 +12,6 @@ private fun buildTraceMessage(message: String, includeTrace: Boolean = true): St
 }
 
 context(traceContext: MacroTraceContext)
-fun Logger.traceInfoOnDebug(includeTrace: Boolean = true, message: () -> String) {
-    infoOnDebug { buildTraceMessage(message(), includeTrace) }
-}
-
-context(traceContext: MacroTraceContext)
 fun Logger.traceWarningOnDebug(includeTrace: Boolean = true, message: () -> String) {
     warningOnDebug { buildTraceMessage(message(), includeTrace) }
 }

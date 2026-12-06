@@ -3,7 +3,7 @@ package de.jonasbroeckmann.nav.utils
 import kotlinx.io.files.Path
 import platform.windows.*
 
-@Suppress("detekt:MagicNumber")
+@Suppress("unused", "detekt:MagicNumber")
 value class FileAttributes(private val raw: UInt) : FileAttributesResult {
     val isReadOnly get() = raw mask FILE_ATTRIBUTE_READONLY
     val isHidden get() = raw mask FILE_ATTRIBUTE_HIDDEN

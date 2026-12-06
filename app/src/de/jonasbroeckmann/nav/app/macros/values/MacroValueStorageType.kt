@@ -60,7 +60,5 @@ sealed class MacroValueStorageType(open val key: String) {
             Environment.key -> Environment
             else -> Custom(key)
         }
-
-        val MacroValueStorageType?.isLocal get() = this is PrivateLocal?
     }
 }

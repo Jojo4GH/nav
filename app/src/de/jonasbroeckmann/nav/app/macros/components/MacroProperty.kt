@@ -86,27 +86,5 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
             onGet = { MacroValue.Text(onGetString()) },
             onSet = { newValue -> onSetString(newValue.stringify(format = Textual)) }
         )
-
-        context(scope: MacroModificationScope)
-        fun MacroProperty.trySet(value: MacroValue?, printOnFail: Boolean = true) {
-            if (this is Mutable) {
-                set(value)
-            } else {
-                if (printOnFail) {
-                    scope.danger("Cannot modify $name as it is not mutable.")
-                }
-            }
-        }
-
-        context(scope: MacroModificationScope)
-        fun MacroProperty.tryModify(printOnFail: Boolean = true, modifier: (MacroValue?) -> MacroValue?) {
-            if (this is Mutable) {
-                modify(modifier)
-            } else {
-                if (printOnFail) {
-                    scope.danger("Cannot modify $name as it is not mutable.")
-                }
-            }
-        }
     }
 }

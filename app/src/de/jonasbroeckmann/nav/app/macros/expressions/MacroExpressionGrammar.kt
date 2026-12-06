@@ -107,6 +107,4 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
 
         @JvmInline value class IndexAccess(val index: Int) : Postfix
     }
-
-    infix fun RegexToken.matchesEntire(input: String) = match(input, 0) == input.length
 }

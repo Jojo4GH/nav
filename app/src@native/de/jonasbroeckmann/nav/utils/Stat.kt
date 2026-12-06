@@ -69,10 +69,3 @@ data class Stat(
 internal infix fun UInt.mask(mask: Int): Boolean = (this and mask.toUInt()) == mask.toUInt()
 
 internal infix fun UShort.mask(mask: Int): Boolean = (this.toUInt() and mask.toUInt()) == mask.toUInt()
-
-internal infix fun UInt.bit(i: Int): Boolean = ((this shr i) and 1u) != 0u
-
-internal fun Int.fullBinary(): String = (0..<Int.SIZE_BITS)
-    .reversed()
-    .map { (this ushr it) and 1 }
-    .joinToString("")
