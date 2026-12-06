@@ -9,8 +9,8 @@ import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.expectValueOfTypeOrDefault
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
+import de.jonasbroeckmann.nav.app.macros.values.expectValueOfTypeOrDefault
 import me.alllex.parsus.parser.ParseError
 import me.alllex.parsus.parser.ParsedValue
 import me.alllex.parsus.parser.parseOrNull
@@ -115,7 +115,7 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
                 name: String,
                 argument1: MacroExpression
             ) : Unary(name, argument1), Reference {
-                companion object {
+                companion {
                     fun builder(
                         name: String,
                         evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpression) -> MacroValue?,
@@ -139,7 +139,7 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
                 }
             }
 
-            companion object {
+            companion {
                 fun builder(
                     name: String,
                     evaluate: context(MacroEvaluationScope, MacroTraceContext) (argument1: MacroExpression) -> MacroValue?
@@ -161,7 +161,7 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
             argument1: MacroExpression,
             argument2: MacroExpression
         ) : Function(name, listOf(argument1, argument2)) {
-            companion object {
+            companion {
                 fun builder(
                     name: String,
                     evaluate: context(MacroEvaluationScope, MacroTraceContext) (
@@ -191,7 +191,7 @@ sealed interface MacroExpression : MacroEvaluable<MacroValue?>, ExpressionString
         }
     }
 
-    companion object {
+    companion {
         operator fun invoke(key: String) = Root(key = key)
 
         operator fun invoke(storageType: MacroValueStorageType?, key: String) = Root(

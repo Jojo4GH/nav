@@ -148,7 +148,7 @@ data class State private constructor(
 
     fun withLastReceivedEvent(event: KeyboardEvent?) = copy(lastReceivedEvent = event)
 
-    companion object {
+    companion {
         fun initial(
             startingDirectory: Path,
             showHiddenEntries: Boolean,

@@ -32,7 +32,7 @@ data class MacroTraceContext(
         }
     }
 
-    companion object {
+    companion {
         val Empty = MacroTraceContext(traceElement = { null })
     }
 }

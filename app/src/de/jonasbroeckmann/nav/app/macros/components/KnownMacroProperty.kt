@@ -139,16 +139,16 @@ sealed class KnownMacroProperty : MacroProperty {
             private val scope: MacroModificationScope
         ) : MutableMacroValueStorage, MacroValueStorage by Storage(scope) {
             override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?): Unit = context(scope) {
-                propertyOrWarning(key)?.mutableOrWarning()?.modify(modifier)
+                mutablePropertyOrWarning(key)?.modify(modifier)
             }
 
             override fun set(key: String, newValue: MacroValue?): Unit = context(scope) {
-                propertyOrWarning(key)?.mutableOrWarning()?.set(newValue)
+                mutablePropertyOrWarning(key)?.set(newValue)
             }
         }
     }
 
-    companion object {
+    companion {
         private val all get() = listOf(
             WorkingDirectory,
             StartingDirectory,
@@ -177,9 +177,12 @@ sealed class KnownMacroProperty : MacroProperty {
         }
 
         context(logger: Logger)
-        private fun MacroProperty.mutableOrWarning() = this as? MacroProperty.Mutable ?: run {
-            logger.danger("Cannot modify $name as it is not mutable.")
-            null
+        private fun mutablePropertyOrWarning(key: String): MacroProperty.Mutable? {
+            val property = propertyOrWarning(key) ?: return null
+            return property as? MacroProperty.Mutable ?: run {
+                logger.danger("Cannot modify ${property.name} as it is not mutable.")
+                null
+            }
         }
 
         fun from(expression: MacroExpression): Set<KnownMacroProperty> = when (expression) {

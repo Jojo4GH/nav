@@ -17,7 +17,7 @@ interface MacroSessionContext {
 
     fun privatePersistentStorage(id: Macro.Id): MutableMacroValueStorage?
 
-    companion object {
+    companion {
         context(partialContext: PartialContext, configProvider: ConfigProvider)
         operator fun invoke(): MacroSessionContext = MacroSessionContextImpl(
             partialContext = partialContext,
@@ -54,13 +54,11 @@ private class MacroSessionContextImpl(
     override fun privateSessionStorage(id: Macro.Id) = sessionStorage.asPrivateStorage(id)
 
     override fun privatePersistentStorage(id: Macro.Id) = persistentStorage?.asPrivateStorage(id)
-
-    companion object {
-        private fun MutableMacroValueStorage.asSharedStorage() = MutableMacroValueStorageView(this, "shared")
-
-        private fun MutableMacroValueStorage.asPrivateStorage(id: Macro.Id) = MutableMacroValueStorageView(this, "$id")
-    }
 }
+
+private fun MutableMacroValueStorage.asSharedStorage() = MutableMacroValueStorageView(this, "shared")
+
+private fun MutableMacroValueStorage.asPrivateStorage(id: Macro.Id) = MutableMacroValueStorageView(this, "$id")
 
 private class MutableMacroValueStorageView(
     private val baseStorage: MutableMacroValueStorage,

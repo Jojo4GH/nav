@@ -1,8 +1,8 @@
 package de.jonasbroeckmann.nav.app
 
 import de.jonasbroeckmann.nav.app.macros.MacroProvider
-import de.jonasbroeckmann.nav.app.macros.MacroProvider.Companion.onLoaded
 import de.jonasbroeckmann.nav.app.macros.components.DefaultMacro
+import de.jonasbroeckmann.nav.app.macros.onLoaded
 import de.jonasbroeckmann.nav.command.PartialContext
 import de.jonasbroeckmann.nav.config.Config
 import de.jonasbroeckmann.nav.config.ConfigProvider
@@ -18,7 +18,7 @@ interface FullContext : PartialContext, ConfigProvider, StylesProvider, MacroPro
     val accessibilitySimpleColors: Boolean
     val accessibilityDecorations: Boolean
 
-    companion object {
+    companion {
         context(partialContext: PartialContext, configProvider: ConfigProvider)
         operator fun invoke(): FullContext = FullContextImpl(partialContext, configProvider)
     }
@@ -77,7 +77,7 @@ private class FullContextImpl(
             }
     }
 
-    companion object {
+    companion {
         private val DefaultEditorPrograms = listOf("nano", "nvim", "vim", "vi", "code", "notepad")
 
         context(context: PartialContext)

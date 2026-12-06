@@ -56,7 +56,7 @@ class YamlFileMacroValueStorage(
         update { updated(key, modifier) }
     }
 
-    companion object {
+    companion {
         context(logger: Logger)
         operator fun invoke(file: Path) = YamlFileMacroValueStorage(file, logger)
     }

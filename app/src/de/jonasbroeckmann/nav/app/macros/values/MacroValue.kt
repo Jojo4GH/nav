@@ -3,6 +3,11 @@ package de.jonasbroeckmann.nav.app.macros.values
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.context.traceWarningOnDebug
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.StringificationFormat
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.StringificationFormat.Json
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.StringificationFormat.Representative
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.StringificationFormat.Textual
+import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Type
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
@@ -158,31 +163,31 @@ sealed interface MacroValue {
         Textual
     }
 
-    companion object {
+    companion {
         operator fun invoke(value: String) = Text(value)
 
         operator fun invoke(value: String?) = value?.let { Text(it) }
+    }
+}
 
-        fun MacroValue?.stringify(format: StringificationFormat = Representative) = this?.stringify(format) ?: when (format) {
-            Representative -> "null"
-            Json -> "null"
-            Textual -> ""
-        }
+fun MacroValue?.stringify(format: StringificationFormat = Representative) = this?.stringify(format) ?: when (format) {
+    Representative -> "null"
+    Json -> "null"
+    Textual -> ""
+}
 
-        fun MacroValue?.deepEquals(other: MacroValue?, ignoreCase: Boolean = false): Boolean {
-            if (this == null && other == null) return true
-            if (this == null) return false
-            if (other == null) return false
-            return deepEquals(other, ignoreCase = ignoreCase)
-        }
+fun MacroValue?.deepEquals(other: MacroValue?, ignoreCase: Boolean = false): Boolean {
+    if (this == null && other == null) return true
+    if (this == null) return false
+    if (other == null) return false
+    return deepEquals(other, ignoreCase = ignoreCase)
+}
 
-        context(logger: Logger, traceContext: MacroTraceContext)
-        fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: Type<T>): T {
-            if (this == null) return type.default
-            return type.safeCast(this) ?: run {
-                logger.traceWarningOnDebug { "Expected ${type.name}, but is ${this.type.name}. Replacing with default value" }
-                type.default
-            }
-        }
+context(logger: Logger, traceContext: MacroTraceContext)
+fun <T : MacroValue> MacroValue?.expectValueOfTypeOrDefault(type: Type<T>): T {
+    if (this == null) return type.default
+    return type.safeCast(this) ?: run {
+        logger.traceWarningOnDebug { "Expected ${type.name}, but is ${this.type.name}. Replacing with default value" }
+        type.default
     }
 }

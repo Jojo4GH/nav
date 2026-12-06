@@ -16,10 +16,10 @@ import de.jonasbroeckmann.nav.app.macros.expressions.evaluateToValue
 import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePathToDirectoryOrNull
+import de.jonasbroeckmann.nav.app.macros.templates.evaluateToAbsolutePath
+import de.jonasbroeckmann.nav.app.macros.templates.evaluateToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 import de.jonasbroeckmann.nav.app.state.updateState
 import de.jonasbroeckmann.nav.app.ui.defaultChoicePrompt
 import de.jonasbroeckmann.nav.app.ui.defaultTextPrompt
@@ -404,7 +404,7 @@ sealed interface MacroAction : MacroRunnable {
             }
         }
 
-        companion object {
+        companion {
             operator fun invoke(vararg pairs: Pair<ExpressionString, TemplateString>) = Set(mapOf(*pairs))
         }
     }

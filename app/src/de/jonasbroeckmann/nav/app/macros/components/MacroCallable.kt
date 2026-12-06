@@ -6,7 +6,7 @@ import de.jonasbroeckmann.nav.app.macros.context.MacroCallScope
 interface MacroCallable : MacroRunnable {
     val macro: Macro
 
-    companion object {
+    companion {
         operator fun invoke(
             macro: Macro,
             run: MacroRunnable.Action = { macro.run() }

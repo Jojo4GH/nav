@@ -7,8 +7,8 @@ import de.jonasbroeckmann.nav.app.macros.components.MacroCondition.*
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpressionFunctions
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
-import de.jonasbroeckmann.nav.config.StyleString.Companion.styleString
 import de.jonasbroeckmann.nav.config.Styles
+import de.jonasbroeckmann.nav.config.styleString
 
 sealed class DefaultMacro(
     val underlyingMacro: Macro

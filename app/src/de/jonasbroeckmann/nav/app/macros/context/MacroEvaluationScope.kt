@@ -10,9 +10,7 @@ import de.jonasbroeckmann.nav.app.state.StateProvider
 interface MacroEvaluationScope : FullContext, StateProvider {
     fun storageForType(type: MacroValueStorageType?): MacroValueStorage?
 
-//    operator fun get(expression: MacroExpressionNew): MacroValue?
-
-    companion object {
+    companion {
         context(fullContext: FullContext, stateProvider: StateProvider)
         fun emptyFor(macro: Macro): MacroEvaluationScope = MacroEvaluationScopeBase(
             fullContext = fullContext,
@@ -21,8 +19,5 @@ interface MacroEvaluationScope : FullContext, StateProvider {
             macroId = macro.id,
             sharedLocalStorage = InMemoryMacroValueStorage()
         )
-
-//        context(_: MacroTraceContext)
-//        operator fun MacroEvaluationScope.get(expression: ExpressionString) = expression.evaluate().evaluate()
     }
 }

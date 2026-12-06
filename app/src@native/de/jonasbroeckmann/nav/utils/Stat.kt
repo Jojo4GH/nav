@@ -21,7 +21,7 @@ sealed interface StatResult {
         value class Other(override val message: String) : Error
     }
 
-    companion object {
+    companion {
         @OptIn(ExperimentalForeignApi::class)
         fun fromErrno(errno: Int = platform.posix.posix_errno()) = when (errno) {
             0 -> null

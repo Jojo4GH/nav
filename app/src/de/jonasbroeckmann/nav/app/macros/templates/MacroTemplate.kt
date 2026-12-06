@@ -7,7 +7,7 @@ import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.expressions.TemplatedExpressionString
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 
 data class MacroTemplate private constructor(
     val parts: List<Part> = emptyList()
@@ -81,7 +81,7 @@ data class MacroTemplate private constructor(
 
     override fun toString() = templateString.raw
 
-    companion object {
+    companion {
         operator fun invoke(vararg parts: Part) = MacroTemplate(parts.asSequence())
 
         operator fun invoke(parts: Iterable<Part>) = MacroTemplate(parts.asSequence())

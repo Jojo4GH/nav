@@ -286,7 +286,7 @@ data class Config private constructor(
             .replace(PLACEHOLDER_ENTRY_NAME, currentEntry.path.name)
             .replace(PLACEHOLDER_FILTER, state.filter)
 
-        companion object {
+        companion {
             private const val PLACEHOLDER_INITIAL_DIR = "{initialDir}"
             private const val PLACEHOLDER_DIR = "{dir}"
             private const val PLACEHOLDER_ENTRY_PATH = "{entryPath}"
@@ -302,7 +302,7 @@ data class Config private constructor(
         ExitAtInitialDirectory,
     }
 
-    companion object {
+    companion {
         val Default = Config()
 
         val DefaultPaths by lazy {
@@ -313,12 +313,6 @@ data class Config private constructor(
             )
         }
         const val ENV_VAR_NAME = "NAV_CONFIG"
-
-        private fun Path.isValidFile(mustExist: Boolean) = when {
-            exists() -> isRegularFile()
-            mustExist -> false
-            else -> true
-        }
 
         fun findFilePath(
             explicitPaths: List<Path> = emptyList(),
@@ -427,4 +421,10 @@ data class Config private constructor(
 
         private val EscapeOrDelete get() = KeyboardEvent("Escape")
     }
+}
+
+private fun Path.isValidFile(mustExist: Boolean) = when {
+    exists() -> isRegularFile()
+    mustExist -> false
+    else -> true
 }

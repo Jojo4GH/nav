@@ -7,21 +7,21 @@ interface MacroProvider {
 
     fun macro(id: Macro.Id): Macro? = macros.lastOrNull { it.id == id }
 
-    companion object {
+    companion {
         operator fun invoke(
             macros: List<Macro>
         ): MacroProvider = MacroProviderImpl(macros)
-
-        operator fun MacroProvider.plus(other: MacroProvider): MacroProvider = MacroProviderImpl(macros + other.macros)
-
-        fun MacroProvider.onLoaded(onLoaded: (List<Macro>) -> Unit) = object : MacroProvider {
-            override val macros by lazy {
-                this@onLoaded.macros.also(onLoaded)
-            }
-
-            override fun macro(id: Macro.Id) = this@onLoaded.macro(id)
-        }
     }
+}
+
+operator fun MacroProvider.plus(other: MacroProvider): MacroProvider = MacroProviderImpl(macros + other.macros)
+
+fun MacroProvider.onLoaded(onLoaded: (List<Macro>) -> Unit) = object : MacroProvider {
+    override val macros by lazy {
+        this@onLoaded.macros.also(onLoaded)
+    }
+
+    override fun macro(id: Macro.Id) = this@onLoaded.macro(id)
 }
 
 private class MacroProviderImpl(

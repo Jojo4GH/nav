@@ -351,7 +351,7 @@ class App private constructor(
 
     private class ExitEvent(val exitCode: Int) : Throwable()
 
-    companion object {
+    companion {
         context(context: PartialContext)
         operator fun invoke(
             config: Config,

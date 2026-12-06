@@ -24,7 +24,7 @@ interface CommandOptions {
         NoColor("no-color", Config.Accessibility(simpleColors = true, decorations = true), forceNoColor = true)
     }
 
-    companion object {
+    companion {
         operator fun invoke(
             showHiddenEntries: Boolean? = null,
             configPath: String? = null,

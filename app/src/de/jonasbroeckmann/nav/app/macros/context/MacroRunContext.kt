@@ -20,7 +20,7 @@ interface MacroRunContext : MacroProvider {
     val controller: MainController
     val rootMacro: Macro
 
-    companion object {
+    companion {
         context(controller: MainController)
         fun run(
             callable: MacroCallable,

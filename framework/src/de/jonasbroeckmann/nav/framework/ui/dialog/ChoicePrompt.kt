@@ -204,7 +204,7 @@ private data class ChoicePromptState<V> private constructor(
         navigableItems.withCursorOnNextReverse(predicate)
     )
 
-    companion object {
+    companion {
         fun <V> initial(
             items: List<ChoicePromptItem<V>>,
             cursor: Int

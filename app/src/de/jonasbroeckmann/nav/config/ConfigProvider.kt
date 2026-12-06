@@ -6,7 +6,7 @@ interface ConfigProvider {
     val config: Config
     val configPath: Path?
 
-    companion object {
+    companion {
         operator fun invoke(config: Config, configPath: Path?) = object : ConfigProvider {
             override val config get() = config
             override val configPath get() = configPath

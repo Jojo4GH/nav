@@ -30,7 +30,7 @@ data class Version(
         }
     }
 
-    companion object {
+    companion {
         private val regex = Regex("""(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(-(?<preRelease>.+))?""")
 
         fun of(version: String): Version? {

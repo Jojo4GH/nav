@@ -58,8 +58,6 @@ import kotlinx.io.writeString
 
 class NavCommand : CliktCommand(name = BinaryName), PartialContext {
     init {
-        instance = this@NavCommand
-
         context {
             terminal = when (val terminalInterface = customTerminalInterface()) {
                 null -> Terminal(theme = DefaultTerminalTheme)
@@ -346,7 +344,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         when (option) {
             InitOption.Info -> {
                 terminal.println()
-                Shell.printInitInfo(terminal)
+                Shell.printCompleteInitInfo(terminal)
             }
             is InitOption.Init -> {
                 if (completion == option.shell) {
@@ -402,9 +400,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         }
     }
 
-    companion object {
-        lateinit var instance: NavCommand
-
+    companion {
         private val directoryArgumentName get() = "directory"
 
         private fun helpLines(vararg lines: String) = lines.joinToString("\u0085")
