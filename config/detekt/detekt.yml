@@ -791,7 +791,7 @@ style:
   UnusedParameter:
     active: true
     aliases: ['UNUSED_PARAMETER', 'unused']
-    allowedNames: 'ignored|expected'
+    allowedNames: 'ignored|expected|_'
   UnusedPrivateClass:
     active: true
     aliases: ['unused']
