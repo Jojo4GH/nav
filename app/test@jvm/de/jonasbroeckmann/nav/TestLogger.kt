@@ -1,6 +1,6 @@
 package de.jonasbroeckmann.nav
 
-class TestLogger(override val debugMode: Boolean = true) : Logger {
+class TestLogger(override val debugMode: Boolean) : Logger {
     override fun println(message: Any?) = kotlin.io.println(message)
 
     override fun info(message: Any?) = println("INFO: $message")
