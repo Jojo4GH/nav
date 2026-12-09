@@ -131,7 +131,6 @@ fun <V> DialogShowScope.choicePrompt(
                 for ([i, choice] in filteredItems.withIndex()) {
                     val isSelected = i == cursor
 
-
                     val decorated = itemStyle(
                         item = choice.first,
                         filter = filter,

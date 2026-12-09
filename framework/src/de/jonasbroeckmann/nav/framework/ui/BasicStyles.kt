@@ -12,4 +12,3 @@ interface BasicStyles {
 
     val debugStyle: TextStyle
 }
-

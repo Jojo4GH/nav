@@ -124,7 +124,6 @@ sealed class KnownMacroProperty : MacroProperty {
     class Storage(
         private val scope: MacroEvaluationScope
     ) : MacroValueStorage {
-
         override fun contains(key: String): Boolean = key in byName
 
         override fun get(key: String): MacroValue? = context(scope) {

@@ -1,13 +1,15 @@
 tasks:
   analyze:
-    action: !runDetect
-      commonParameters:
-        settings: ${pluginSettings}
-        moduleClasspath: ${module.compileClasspath}
-        detektClasspath:
-          - $libs.detekt.cli
-      moduleRootDir: ${module.rootDir}
-      outputXmlReport: ${taskOutputDir}/report.xml
+    action: !runDetekt
+      sources:
+        from: ${module.self}
+        includeGenerated: ${pluginSettings.includeGenerated}
+      moduleClasspath: ${module.compileClasspath}
+      detektClasspath: [ $libs.detekt.cli ]
+      outputReports:
+        checkstyle: ${taskOutputDir}/report.xml
+        markdown: ${taskOutputDir}/report.md
+      settings: ${pluginSettings}
 
 checks:
   - performedBy: analyze

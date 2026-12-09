@@ -3,7 +3,6 @@ package de.jonasbroeckmann.nav.app.macros.expressions
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
 import me.alllex.parsus.parser.*
-import me.alllex.parsus.token.RegexToken
 import me.alllex.parsus.token.regexToken
 import kotlin.jvm.JvmInline
 

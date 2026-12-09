@@ -1,7 +1,7 @@
 [versions]
 apache-commons-compress = "1.28.0"
 clikt = "5.1.0"
-detekt = "2.0.0-alpha.0"
+detekt = "2.0.0-alpha.7"
 kam = "0.104.0"
 kotest = "6.2.3"
 kotlinx-coroutines = "1.11.0"

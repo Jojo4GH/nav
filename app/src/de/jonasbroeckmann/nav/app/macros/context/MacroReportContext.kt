@@ -2,7 +2,6 @@ package de.jonasbroeckmann.nav.app.macros.context
 
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
-import de.jonasbroeckmann.nav.infoOnDebug
 import de.jonasbroeckmann.nav.warningOnDebug
 
 context(traceContext: MacroTraceContext)
