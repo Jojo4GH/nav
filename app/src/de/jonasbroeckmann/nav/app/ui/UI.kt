@@ -186,7 +186,7 @@ private fun SectionBuilder.buildEntries(
     val firstVisible = (cursor - padding)
         .coerceAtMost(entries.size - maxVisible)
         .coerceAtLeast(0)
-    for ((i, entry) in entries.withIndex()) {
+    for ([i, entry] in entries.withIndex()) {
         if (i < firstVisible) continue
         if (i == firstVisible && firstVisible > 0) {
             renderMore(firstVisible + 1)
@@ -231,7 +231,7 @@ private fun buildPathWithFilter(
 
     // replace user home with "~" and get prefix
     val userHomeElements = Paths.UserHome.elements()
-    if (userHomeElements.withIndex().all { (i, it) -> it == elements.getOrNull(i) }) {
+    if (userHomeElements.withIndex().all { [i, it] -> it == elements.getOrNull(i) }) {
         elements = listOf("~") + elements.drop(userHomeElements.size)
     } else if (path.isAbsolute) {
         prefix = "$path".substringBefore(RealSystemPathSeparator)

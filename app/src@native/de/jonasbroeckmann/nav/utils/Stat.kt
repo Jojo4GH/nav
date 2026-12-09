@@ -6,7 +6,6 @@ import kotlinx.io.files.Path
 import platform.posix.EINVAL
 import platform.posix.ENOENT
 import platform.posix.strerror
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 expect fun stat(path: Path): StatResult
@@ -35,7 +34,6 @@ sealed interface StatResult {
 
 val StatResult.error get() = this as? StatResult.Error
 
-@OptIn(ExperimentalTime::class)
 data class Stat(
     val deviceId: ULong,
     val serialNumber: ULong,

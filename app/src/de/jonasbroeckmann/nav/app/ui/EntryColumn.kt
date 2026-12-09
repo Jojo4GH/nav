@@ -19,10 +19,9 @@ import kotlinx.serialization.encoding.Encoder
 import kotlin.math.pow
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@Suppress("unused", "detekt:Wrapping")
+@Suppress("detekt:Wrapping")
 @Serializable(with = EntryColumn.Companion::class)
 enum class EntryColumn(
     title: FullContext.() -> String,
@@ -95,7 +94,6 @@ enum class EntryColumn(
     }),
 
     @Suppress("detekt:MagicNumber")
-    @OptIn(ExperimentalTime::class)
     LastModified({ styles.modificationTimeHeader("Last Modified") }, { entry ->
         val instant = entry.lastModificationTime ?: Instant.fromEpochMilliseconds(0L)
         val now = Clock.System.now()

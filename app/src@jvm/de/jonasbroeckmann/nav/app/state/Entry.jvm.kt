@@ -11,13 +11,11 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isHidden
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.isSymbolicLink
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import java.nio.file.Path as JavaPath
 
 actual fun Path.entry(): Entry = EntryImpl(this)
 
-@OptIn(ExperimentalTime::class)
 private class EntryImpl(override val path: Path) : Entry {
     private var javaError: String? = null
     private val javaPath by lazyCatching(default = { null }) { JavaPath.of(path.toString()) }

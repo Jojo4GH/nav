@@ -1,12 +1,15 @@
 settings:
   kotlin:
-    version: 2.4.21
+    version: 2.5.0
+    optIns:
+      - kotlin.ExperimentalStdlibApi
     freeCompilerArgs:
-      - "-Xexplicit-context-arguments"
-      - "-Xcollection-literals"
-      - "-Xintrinsic-const-evaluation"
-      - "-Xallow-returns-result-of"
-      - "-Xcontext-sensitive-resolution"
-      - "-Xexpect-actual-classes"
-      - "-Xreturn-value-checker=check"
-      - "-Xconsistent-data-class-copy-visibility"
+      - -Xexpect-actual-classes
+      - -Xexplicit-context-arguments
+      - -Xcollection-literals
+      - -Xconsistent-data-class-copy-visibility
+      - -Xcontext-sensitive-resolution
+      # 2.5.0
+      - -Xcompanion-blocks-and-extensions
+      - -Xfull-value-classes
+      - -Xstrict-equality-for-structural-classes

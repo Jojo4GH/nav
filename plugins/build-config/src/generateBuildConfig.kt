@@ -62,6 +62,7 @@ private fun String.toKotlinLiteral(type: Settings.Field.Type) = when (type) {
     Settings.Field.Type.Boolean -> "${toBooleanStrict()}"
 }
 
+@Suppress("ConstPropertyName")
 internal data object ExampleBuildConfig {
     const val String: String = "a string"
     const val Int: Int = 1

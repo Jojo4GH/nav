@@ -262,6 +262,7 @@ private object TerminalInterfaceNativeWindows : StandardTerminalInterface() {
 }
 
 private object WindowsVirtualKeyCodeToKeyEvent {
+    @Suppress("DuplicateArgumentsInSetOfAndMapOfFunctions")
     private val map: Map<UShort, String> = mapOf(
         VK_MENU.toUShort() to "Alt",
         VK_CAPITAL.toUShort() to "CapsLock",

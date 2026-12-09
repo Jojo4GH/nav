@@ -1,12 +1,10 @@
 package de.jonasbroeckmann.nav.app.state
 
 import kotlinx.io.files.Path
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 expect fun Path.entry(): Entry
 
-@OptIn(ExperimentalTime::class)
 interface Entry {
     /**
      * This must always be an absolute path

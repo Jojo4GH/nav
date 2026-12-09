@@ -92,7 +92,7 @@ sealed interface MacroAction : MacroRunnable {
                 scope.doReturn()
             }
             resultTo.set(result)
-            onChoice.forEach { (case, actions) ->
+            onChoice.forEach { [case, actions] ->
                 if (case.evaluate() == result.stringify(Representative)) {
                     actions.run()
                 }
@@ -127,10 +127,10 @@ sealed interface MacroAction : MacroRunnable {
             val macro = scope.macro(macroId)
                 ?: throw MacroException("No macro with ${Macro::id.name} '$macroId' found")
             scope.call(
-                parameters = parameters?.map { (expressionString, value) ->
+                parameters = parameters?.map { [expressionString, value] ->
                     expressionString.evaluate() to value.asMacroValueEvaluable()
                 },
-                capture = capture?.map { (expressionString, value) ->
+                capture = capture?.map { [expressionString, value] ->
                     expressionString.evaluate() to value.asMacroValueEvaluable()
                 },
                 returnToRoot = !continueOnReturn,
@@ -369,7 +369,7 @@ sealed interface MacroAction : MacroRunnable {
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run() = macroTrace {
-            set.forEach { (expressionString, value) ->
+            set.forEach { [expressionString, value] ->
                 expressionString.set(value?.evaluate()?.let { MacroValue.Text(it) })
             }
         }
@@ -412,7 +412,7 @@ sealed interface MacroAction : MacroRunnable {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
         override fun run(): Unit = macroTrace {
             val switchValue = switch.evaluate()
-            val actions = cases.asSequence().firstOrNull { (case, _) ->
+            val actions = cases.asSequence().firstOrNull { [case, _] ->
                 val caseValue = case.evaluate()
                 switchValue.equals(caseValue, ignoreCase = ignoreCase)
             }?.value ?: otherwise

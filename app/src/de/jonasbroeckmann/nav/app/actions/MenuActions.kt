@@ -63,6 +63,6 @@ class MenuActions(context: FullContext) : FullContext by context {
             }
         ),
     )
-        .sortedBy { (order, _) -> order }
-        .map { (_, action) -> action }
+        .sortedBy { [order] -> order }
+        .map { [_, action] -> action }
 }

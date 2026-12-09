@@ -66,7 +66,7 @@ class App private constructor(
     private val ui = WidgetAnimation(terminal)
 
     fun WidgetAnimation.tryUpdate() = stateManager.consume { state ->
-        val (widget, uiBuildTime) = measureTimedValue {
+        (val widget = value, val uiBuildTime = duration) = measureTimedValue {
             buildUI(state)
         }
         printlnOnDebug { "Built UI in $uiBuildTime" }
@@ -295,7 +295,7 @@ class App private constructor(
         collectError: Boolean = false,
         configuration: Command.() -> Command = { this }
     ): MainController.RunCommandResult? {
-        val (exe, args) = when (val shell = commandOptions.shell) {
+        val [exe, args] = when (val shell = commandOptions.shell) {
             null -> {
                 danger("I do not know how to interpret the command without a shell: $command")
                 info("Use --init-help to get more information or use --shell to force a shell.")

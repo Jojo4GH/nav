@@ -41,7 +41,7 @@ class HintsBuilder internal constructor(
 
     internal fun build(): Sequence<String> = sequence {
         var lastElementType: ElementType? = null
-        elements.forEachIndexed { index, (type, element) ->
+        elements.forEachIndexed { index, [type, element] ->
             when (type) {
                 StrongSpacing -> {
                     yield(type to element())
@@ -76,10 +76,10 @@ class HintsBuilder internal constructor(
     }.applySpacingMergeStrategy()
 
     private fun Sequence<Pair<ElementType, String>>.applySpacingMergeStrategy(): Sequence<String> = when (spacingMergeStrategy) {
-        NoMerge -> map { (_, element) -> element }
+        NoMerge -> map { [_, element] -> element }
         MergeNext -> sequence {
             var spacingBuffer: String? = null
-            forEach { (type, element) ->
+            forEach { [type, element] ->
                 if (type.isSpacing) {
                     spacingBuffer = spacingBuffer.orEmpty() + element
                 } else {
@@ -93,7 +93,7 @@ class HintsBuilder internal constructor(
         }
         MergePrevious -> sequence {
             var elementBuffer: String? = null
-            forEach { (type, element) ->
+            forEach { [type, element] ->
                 if (type.isSpacing) {
                     yield(elementBuffer.orEmpty() + element)
                     elementBuffer = null

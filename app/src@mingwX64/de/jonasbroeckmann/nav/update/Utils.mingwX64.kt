@@ -1,7 +1,6 @@
 package de.jonasbroeckmann.nav.update
 
-internal actual fun GitHubRelease.findAssetForCurrentPlatform(): GitHubReleaseAsset? = assets.asSequence()
+internal actual fun GitHubRelease.findAssetForCurrentPlatform(): GitHubReleaseAsset? = assets
+    .asSequence()
     .filterArchives()
-    .filter { "windows" in it.name }
-    .filter { "x86_64" in it.name }
-    .firstOrNull()
+    .firstOrNull { "windows" in it.name && "x86_64" in it.name }

@@ -73,13 +73,13 @@ data class FilterableItemListState<Item> private constructor(
                     }
                     .let { items ->
                         if (hiddenOn != null) {
-                            items.sortedByDescending { (item, _) -> item.hiddenOn() != true }
+                            items.sortedByDescending { [item] -> item.hiddenOn() != true }
                         } else {
                             items
                         }
                     }
-                    .sortedByDescending { (_, score) -> score }
-                    .map { (item, _) -> item }
+                    .sortedByDescending { [_, score] -> score }
+                    .map { [item] -> item }
             }
             else -> {
                 if (hiddenOn != null) {

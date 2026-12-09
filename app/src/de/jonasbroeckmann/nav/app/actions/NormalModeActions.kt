@@ -88,17 +88,16 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
         condition = { unfilteredItems.isNotEmpty() },
         action = { input ->
             updateState {
-                val action = autocomplete(
+                val (newState, autoNavigate) = autocomplete(
                     autocompleteOn = { path.name },
                     style = config.autocomplete.style.value,
                     autoNavigation = config.autocomplete.autoNavigation.value,
                     invertDirection = input.shift
                 )
-                val autoNavigate = action.autoNavigate
                 if (autoNavigate != null) {
-                    action.newState.navigatedTo(autoNavigate.path)
+                    newState.navigatedTo(autoNavigate.path)
                 } else {
-                    action.newState
+                    newState
                 }
             }
         }
