@@ -863,6 +863,12 @@ macros:
   overwrite: false            # Whether to overwrite the destination if it already exists (optional, default: false)
   silent: false               # Whether to omit warnings if the operation fails (optional, default: false)
 
+  # Copies the given file or directory recursively to the destination.
+  # Parent directories are created if needed; an existing destination is not overwritten.
+- copy: "..."                 # The file or directory to copy (supports templates, required)
+  to: "..."                   # The destination path (supports templates, required)
+  silent: false               # Whether to omit warnings if the source is missing or destination already exists (optional, default: false)
+
   # Deletes the given file or directory.
 - delete: "..."               # (supports templates, required)
   recursive: false            # Whether to delete the directory recursively (optional, default: false)

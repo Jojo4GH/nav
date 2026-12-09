@@ -11,8 +11,6 @@ import kotlin.reflect.KProperty1
 value class StyleString(val raw: String) {
     context(_: StylesProvider)
     fun evaluate(): TextStyle = styles[raw] ?: raw.parseColor()
-
-    companion object {
-        val KProperty1<Styles, TextStyle>.styleString get() = StyleString(name)
-    }
 }
+
+val KProperty1<Styles, TextStyle>.styleString get() = StyleString(name)

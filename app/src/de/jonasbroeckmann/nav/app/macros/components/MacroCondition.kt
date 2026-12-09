@@ -14,10 +14,10 @@ import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
 import de.jonasbroeckmann.nav.app.macros.expressions.evaluateToValue
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
+import de.jonasbroeckmann.nav.app.macros.templates.evaluateToAbsolutePath
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.deepEquals
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.deepEquals
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 import de.jonasbroeckmann.nav.framework.utils.exists
 import de.jonasbroeckmann.nav.framework.utils.isDirectory
 import de.jonasbroeckmann.nav.framework.utils.isRegularFile
@@ -34,6 +34,8 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
     @Serializable
     @SerialName("any")
     data class Any(val any: List<MacroCondition>) : MacroCondition {
+        constructor(vararg conditions: MacroCondition) : this(listOf(*conditions))
+
         override val knownUsedProperties: Set<MacroProperty> by lazy { any.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
@@ -44,15 +46,13 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
                 }
             }
         }
-
-        companion object {
-            operator fun invoke(vararg conditions: MacroCondition) = Any(listOf(*conditions))
-        }
     }
 
     @Serializable
     @SerialName("all")
     data class All(val all: List<MacroCondition>) : MacroCondition {
+        constructor(vararg conditions: MacroCondition) : this(listOf(*conditions))
+
         override val knownUsedProperties: Set<MacroProperty> by lazy { all.flatMapTo(mutableSetOf()) { it.knownUsedProperties } }
 
         context(scope: MacroEvaluationScope, traceContext: MacroTraceContext)
@@ -62,10 +62,6 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
                     condition.evaluate()
                 }
             }
-        }
-
-        companion object {
-            operator fun invoke(vararg conditions: MacroCondition) = All(listOf(*conditions))
         }
     }
 
@@ -102,7 +98,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
             }
         }
 
-        companion object {
+        companion {
             @Suppress("detekt:AnnotationOnSeparateLine")
             operator fun <@Suppress("FINAL_UPPER_BOUND") T : TemplateString> invoke(
                 vararg equal: T,
@@ -120,7 +116,7 @@ sealed interface MacroCondition : MacroEvaluable<Boolean> {
         val notEqual: List<TemplateString>,
         val ignoreCase: Boolean = false
     ) : MacroCondition by Not(Equal(notEqual, ignoreCase)) {
-        companion object {
+        companion {
             @Suppress("detekt:AnnotationOnSeparateLine")
             operator fun <@Suppress("FINAL_UPPER_BOUND") T : TemplateString> invoke(
                 vararg notEqual: T,

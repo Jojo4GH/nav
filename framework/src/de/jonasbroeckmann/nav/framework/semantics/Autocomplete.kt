@@ -2,21 +2,25 @@ package de.jonasbroeckmann.nav.framework.semantics
 
 import de.jonasbroeckmann.nav.framework.utils.commonPrefix
 
-enum class AutocompleteStyle {
-    CommonPrefixStop,
-    CommonPrefixCycle,
-}
+interface Autocomplete {
+    val style: Style
+    val autoNavigation: AutoNavigation
 
-enum class AutocompleteAutoNavigation {
-    None,
-    OnSingle,
-    OnSingleAfterCompletion,
+    enum class Style {
+        CommonPrefixStop,
+        CommonPrefixCycle,
+    }
+
+    enum class AutoNavigation {
+        None,
+        OnSingle,
+        OnSingleAfterCompletion,
+    }
 }
 
 fun <T, Item> T.autocomplete(
     autocompleteOn: Item.() -> String,
-    style: AutocompleteStyle,
-    autoNavigation: AutocompleteAutoNavigation,
+    autocomplete: Autocomplete,
     invertDirection: Boolean
 ): AutocompleteAction<T, Item> where T : FilterableItemList<T, Item>, T : NavigableItemList<T, Item> {
     val commonPrefix = unfilteredItems
@@ -29,7 +33,7 @@ fun <T, Item> T.autocomplete(
     val hasFilterChanged = !filteredState.filter.equals(filter, ignoreCase = true)
 
     // Handle autocomplete
-    val completedState = when (style) {
+    val completedState = when (autocomplete.style) {
         CommonPrefixStop -> {
             filteredState.withCursorOnFirst { it.autocompleteOn().startsWith(commonPrefix, ignoreCase = true) }
         }
@@ -50,18 +54,18 @@ fun <T, Item> T.autocomplete(
     }
 
     // Handle auto-navigation
-    if (autoNavigation == None) {
+    if (autocomplete.autoNavigation == None) {
         return AutocompleteAction(completedState)
     }
     completedState.filteredItems
         .singleOrNull { it.autocompleteOn().startsWith(commonPrefix, ignoreCase = true) }
         ?.let { singleEntry ->
-            if (autoNavigation == OnSingleAfterCompletion) {
+            if (autocomplete.autoNavigation == OnSingleAfterCompletion) {
                 if (!hasFilterChanged) {
                     return AutocompleteAction(completedState, singleEntry)
                 }
             }
-            if (autoNavigation == OnSingle) {
+            if (autocomplete.autoNavigation == OnSingle) {
                 return AutocompleteAction(completedState, singleEntry)
             }
         }

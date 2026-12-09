@@ -86,7 +86,7 @@ class TestFullContext : FullContext by FullContext(
 class TestPartialContext(
     override val commandOptions: CommandOptions = CommandOptions(),
     override val startingDirectory: Path = Paths.WorkingDirectory
-) : PartialContext, Logger by TestLogger(debugMode = true) {
+) : PartialContext, Logger by TestLogger(debugMode = false) {
     override val terminal get() = throw UnsupportedOperationException()
 }
 

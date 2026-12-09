@@ -48,7 +48,7 @@ sealed class MacroValueStorageType(open val key: String) {
      */
     data class Custom(override val key: String) : MacroValueStorageType(key)
 
-    companion object {
+    companion {
         operator fun invoke(key: String) = when (key) {
             PrivateLocal.key -> PrivateLocal
             PrivateSession.key -> PrivateSession
@@ -60,7 +60,5 @@ sealed class MacroValueStorageType(open val key: String) {
             Environment.key -> Environment
             else -> Custom(key)
         }
-
-        val MacroValueStorageType?.isLocal get() = this is PrivateLocal?
     }
 }

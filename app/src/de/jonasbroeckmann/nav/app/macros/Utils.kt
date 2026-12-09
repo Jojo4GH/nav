@@ -3,7 +3,7 @@ package de.jonasbroeckmann.nav.app.macros
 import com.charleskorn.kaml.YamlMap
 import de.jonasbroeckmann.nav.app.macros.components.KnownMacroProperty
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 import de.jonasbroeckmann.nav.framework.utils.div
 import de.jonasbroeckmann.nav.framework.utils.metadataOrNull
 import de.jonasbroeckmann.nav.printlnOnDebug

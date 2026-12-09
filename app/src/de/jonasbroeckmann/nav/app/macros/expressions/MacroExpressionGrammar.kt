@@ -3,7 +3,6 @@ package de.jonasbroeckmann.nav.app.macros.expressions
 import de.jonasbroeckmann.nav.app.macros.ParserException
 import de.jonasbroeckmann.nav.app.macros.values.MacroValueStorageType
 import me.alllex.parsus.parser.*
-import me.alllex.parsus.token.RegexToken
 import me.alllex.parsus.token.regexToken
 import kotlin.jvm.JvmInline
 
@@ -107,6 +106,4 @@ object MacroExpressionGrammar : Grammar<MacroExpression>() {
 
         @JvmInline value class IndexAccess(val index: Int) : Postfix
     }
-
-    infix fun RegexToken.matchesEntire(input: String) = match(input, 0) == input.length
 }

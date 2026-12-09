@@ -36,7 +36,7 @@ data class FilterableItemListState<Item> private constructor(
         )
     }
 
-    companion object {
+    companion {
         fun <Item> initial(
             unfilteredItems: List<Item>,
             filter: String,
@@ -67,9 +67,7 @@ data class FilterableItemListState<Item> private constructor(
                 val lowercaseFilter = filter.lowercase()
                 items
                     .mapNotNull { item ->
-                        item.filterOn().scoreFor(lowercaseFilter)
-                            .takeIf { it > 0.0 }
-                            ?.let { item to it }
+                        scoreFor(item.filterOn(), lowercaseFilter).takeIf { it > 0.0 }?.let { item to it }
                     }
                     .let { items ->
                         if (hiddenOn != null) {
@@ -90,12 +88,23 @@ data class FilterableItemListState<Item> private constructor(
             }
         }
 
-        private fun String.scoreFor(query: String): Double {
-            if (length < query.length) return 0.0
-            val indexWithoutCase = indexOf(query, ignoreCase = true)
+        /**
+         * Calculates a score for how well a [query] matches at the start of a [string].
+         *
+         * @param string The string to be searched in.
+         * @param query The search query to score against the string.
+         * @return A score between 0.0 and 2.0 indicating the match quality:
+         * 0.0 means no match at all.
+         * A value in (0.0, 1.0] means a partial match occurs somewhere in the string.
+         * 1.0 means a match at the start of the string.
+         * Values above 1.0 indicate a better match due to higher similarity or start position.
+         */
+        private fun scoreFor(string: String, query: String): Double {
+            if (string.length < query.length) return 0.0
+            val index = string.indexOf(query, ignoreCase = true)
             return when {
-                indexWithoutCase == 0 -> 1.0 + (query.length.toDouble() / length.toDouble())
-                indexWithoutCase >= 0 -> 0.0 + (query.length.toDouble() / length.toDouble())
+                index == 0 -> 1.0 + (query.length.toDouble() / string.length.toDouble())
+                index >= 0 -> 0.0 + (query.length.toDouble() / string.length.toDouble())
                 else -> 0.0
             }
         }

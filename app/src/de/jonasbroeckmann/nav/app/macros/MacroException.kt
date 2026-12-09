@@ -18,7 +18,7 @@ data class MacroException(
         }
     }
 
-    companion object {
+    companion {
         context(traceContext: MacroTraceContext)
         operator fun invoke(message: String) = MacroException(
             macroTraceContext = traceContext,

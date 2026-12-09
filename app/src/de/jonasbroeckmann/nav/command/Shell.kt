@@ -129,10 +129,10 @@ enum class Shell(
         )
     }
 
-    companion object {
+    companion {
         val available: Map<String, Shell> by lazy { entries.associateBy { it.shell } }
 
-        fun printInitInfo(terminal: Terminal) = with(terminal) {
+        fun printCompleteInitInfo(terminal: Terminal) = with(terminal) {
             entries.forEach { it.printInitInfo(terminal) }
             println(TextStyles.dim("Other shells may also work with the bash or zsh commands."))
             println(TextStyles.dim("To request support for other shells, visit ${TextStyles.italic(Constants.IssuesUrl)}."))

@@ -2,5 +2,4 @@ plugins:
   detekt:
     enabled: true
     configFile: //config/detekt/detekt.yml
-    rulesetClasspath:
-      - $libs.detekt.rules
+    rulesetClasspath: [ $libs.detekt.rules ]

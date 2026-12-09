@@ -27,7 +27,7 @@ value class ExpressionString(val raw: String) : MacroEvaluable<MacroExpression>,
 
     override fun toString() = raw
 
-    companion object {
+    companion {
         val Empty = ExpressionString("")
     }
 }

@@ -32,7 +32,7 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
             style = { macro.computeStyle() },
             hidden = { macro.hideKey },
             condition = { macro.computeCondition() },
-            action = { runMacro(macro) }
+            action = { contextOf<MainController>().runMacro(macro) }
         )
     }
 
@@ -72,7 +72,11 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
         description = { "open in ${editorCommand ?: "editor"}" },
         style = { styles.file },
         condition = { currentItem?.type == RegularFile || currentItem?.linkTarget?.targetEntry?.type == RegularFile },
-        action = { openInEditor(currentItem?.path ?: throw IllegalStateException("Cannot open file")) }
+        action = {
+            contextOf<MainController>().openInEditor(
+                currentItem?.path ?: throw IllegalStateException("Cannot open file")
+            )
+        }
     )
 
     val discardCommand = registerKeyAction(
@@ -90,8 +94,7 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
             updateState {
                 val (newState, autoNavigate) = autocomplete(
                     autocompleteOn = { path.name },
-                    style = config.autocomplete.style.value,
-                    autoNavigation = config.autocomplete.autoNavigation.value,
+                    autocomplete = config.autocomplete,
                     invertDirection = input.shift
                 )
                 if (autoNavigate != null) {
@@ -144,13 +147,13 @@ class NormalModeActions(context: FullContext) : KeyActions<State, MainController
         style = { styles.path },
         hidden = { directory == Paths.WorkingDirectory },
         condition = { true },
-        action = { exit(atDirectory = directory) }
+        action = { contextOf<MainController>().exit(atDirectory = directory) }
     )
     val exit = registerKeyAction(
         config.keys.cancel,
         description = { "exit" },
         condition = { true },
-        action = { exit() }
+        action = { contextOf<MainController>().exit() }
     )
 
     val inputCommand = registerKeyAction(

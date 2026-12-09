@@ -30,13 +30,13 @@ value class TemplateString(val raw: String) : MacroEvaluable<String>, CharSequen
 
     fun asExpressionString() = ExpressionString(raw)
 
-    companion object {
+    companion {
         val Empty = TemplateString("")
-
-        context(_: MacroEvaluationScope, _: MacroTraceContext)
-        fun TemplateString.evaluateToAbsolutePath() = evaluate().parseToAbsolutePath()
-
-        context(_: MacroEvaluationScope, _: MacroTraceContext)
-        fun TemplateString.evaluateToAbsolutePathToDirectoryOrNull() = evaluate().parseToAbsolutePathToDirectoryOrNull()
     }
 }
+
+context(_: MacroEvaluationScope, _: MacroTraceContext)
+fun TemplateString.evaluateToAbsolutePath() = evaluate().parseToAbsolutePath()
+
+context(_: MacroEvaluationScope, _: MacroTraceContext)
+fun TemplateString.evaluateToAbsolutePathToDirectoryOrNull() = evaluate().parseToAbsolutePathToDirectoryOrNull()

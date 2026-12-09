@@ -5,11 +5,9 @@ import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.macros.components.Macro.Companion.computeCondition
 import de.jonasbroeckmann.nav.app.macros.components.Macro.Companion.computeQuickModeKeyDescription
 import de.jonasbroeckmann.nav.app.macros.components.Macro.Companion.computeStyle
-import de.jonasbroeckmann.nav.app.runEntryMacro
-import de.jonasbroeckmann.nav.app.runMacro
 import de.jonasbroeckmann.nav.app.state.State
 import de.jonasbroeckmann.nav.app.state.updateState
-import de.jonasbroeckmann.nav.app.ui.style
+import de.jonasbroeckmann.nav.config.style
 import de.jonasbroeckmann.nav.framework.action.KeyActions
 import de.jonasbroeckmann.nav.framework.input.InputMode
 
@@ -32,7 +30,7 @@ class QuickMacroModeActions(context: FullContext) : KeyActions<State, MainContro
             style = { macro.computeStyle() },
             hidden = { macro.hideQuickModeKey },
             condition = { macro.computeCondition() },
-            action = { runMacro(macro) }
+            action = { contextOf<MainController>().runMacro(macro) }
         )
     } + config.entryMacros.mapNotNull { macro ->
         if (macro.quickMacroKey == null) return@mapNotNull null
@@ -43,7 +41,7 @@ class QuickMacroModeActions(context: FullContext) : KeyActions<State, MainContro
             style = { currentItem.style },
             hidden = { currentItem == null },
             condition = { macro.computeCondition() },
-            action = { runEntryMacro(macro) }
+            action = { contextOf<MainController>().runEntryMacro(macro) }
         )
     }
 

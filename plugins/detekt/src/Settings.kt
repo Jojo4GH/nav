@@ -16,17 +16,23 @@ interface Settings {
 
     /**
      * Run detekt with type resolution (passes the module's compile classpath via `--classpath`).
-     * Defaults to `false` to match the Gradle detekt plugin's plain `detekt` tasks.
      */
     val useTypeResolution: Boolean get() = false
 
     /**
-     * Additional rule set jars, loaded via `--plugins` (Gradle: `detektPlugins(...)`).
+     * Additional rule set jars.
      */
     val rulesetClasspath: Classpath
 
     /**
-     * Globs of files to exclude from analysis (Gradle: `exclude(...)` on the detekt task).
+     * Globs of files to include from analysis.
+     */
+    val includes: List<String> get() = emptyList()
+
+    /**
+     * Globs of files to exclude from analysis.
      */
     val excludes: List<String> get() = emptyList()
+
+    val includeGenerated: Boolean get() = false
 }

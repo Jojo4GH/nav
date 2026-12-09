@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionStringHolder
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.MacroTemplate
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 
 interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
     val name: String
@@ -31,20 +31,20 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
         fun modify(modifier: (MacroValue?) -> MacroValue?) = set(modifier(get()))
     }
 
-    companion object {
-        private abstract class BaseMacroProperty(override val name: String) : MacroProperty {
-            override val expression by lazy {
-                MacroExpression.Root(
-                    storageType = Property,
-                    key = name
-                )
-            }
-
-            override val templateString by lazy {
-                MacroTemplate(MacroTemplate.Placeholder(this)).templateString
-            }
+    private abstract class BaseMacroProperty(override val name: String) : MacroProperty {
+        override val expression by lazy {
+            MacroExpression.Root(
+                storageType = Property,
+                key = name
+            )
         }
 
+        override val templateString by lazy {
+            MacroTemplate(MacroTemplate.Placeholder(this)).templateString
+        }
+    }
+
+    companion {
         fun delegated(
             name: String,
             onGet: context(MacroEvaluationScope) () -> MacroValue?
@@ -86,27 +86,5 @@ interface MacroProperty : MacroEvaluable<MacroValue?>, ExpressionStringHolder {
             onGet = { MacroValue.Text(onGetString()) },
             onSet = { newValue -> onSetString(newValue.stringify(format = Textual)) }
         )
-
-        context(scope: MacroModificationScope)
-        fun MacroProperty.trySet(value: MacroValue?, printOnFail: Boolean = true) {
-            if (this is Mutable) {
-                set(value)
-            } else {
-                if (printOnFail) {
-                    scope.danger("Cannot modify $name as it is not mutable.")
-                }
-            }
-        }
-
-        context(scope: MacroModificationScope)
-        fun MacroProperty.tryModify(printOnFail: Boolean = true, modifier: (MacroValue?) -> MacroValue?) {
-            if (this is Mutable) {
-                modify(modifier)
-            } else {
-                if (printOnFail) {
-                    scope.danger("Cannot modify $name as it is not mutable.")
-                }
-            }
-        }
     }
 }

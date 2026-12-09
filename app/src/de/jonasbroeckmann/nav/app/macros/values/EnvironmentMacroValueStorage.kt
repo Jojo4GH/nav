@@ -22,7 +22,7 @@ class EnvironmentMacroValueStorage(
 
     override fun value() = MacroValue.Dictionary(EnvironmentVariables.get().mapValues { [_, value] -> MacroValue.Text(value) })
 
-    companion object {
+    companion {
         context(logger: Logger)
         operator fun invoke() = EnvironmentMacroValueStorage(logger)
     }

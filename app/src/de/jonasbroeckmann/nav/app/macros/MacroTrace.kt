@@ -20,17 +20,19 @@ data class MacroTraceContext(
         listOf(traceElement) + parentTrace
     }
 
-    fun traceToString(indent: String = "  ") = currentTrace.joinToString("\n") { "${indent}at $it" }
+    fun traceTo(appendable: Appendable, indent: String = "  ") = currentTrace.joinTo(appendable, "\n") {
+        "${indent}at $it"
+    }
 
     fun buildMessageAtTrace(traceIndent: String = "  ", messageBuilder: StringBuilder.() -> Unit) = buildString {
         messageBuilder()
         if (currentTrace.isNotEmpty()) {
             appendLine()
-            currentTrace.joinTo(this, "\n") { "${traceIndent}at $it" }
+            traceTo(this, indent = traceIndent)
         }
     }
 
-    companion object {
+    companion {
         val Empty = MacroTraceContext(traceElement = { null })
     }
 }

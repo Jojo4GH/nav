@@ -2,7 +2,7 @@ package de.jonasbroeckmann.nav.app.macros.expressions
 
 import de.jonasbroeckmann.nav.app.macros.MacroException
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.expectValueOfTypeOrDefault
+import de.jonasbroeckmann.nav.app.macros.values.expectValueOfTypeOrDefault
 
 object MacroExpressionFunctions {
     val Size = MacroExpression.Function.Unary.builder(

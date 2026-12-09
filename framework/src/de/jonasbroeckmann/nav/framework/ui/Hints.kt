@@ -4,22 +4,25 @@ import de.jonasbroeckmann.nav.framework.action.KeyAction
 import de.jonasbroeckmann.nav.framework.input.InputMode
 import kotlin.to
 
-fun buildHints(
+typealias HintsBuilder = (HintsBuilderScope.() -> Unit) -> Sequence<String>
+
+fun hintsBuilder(
     defaultStrongSpacing: String,
     defaultWeakSpacing: String = " ",
-    spacingMergeStrategy: HintsBuilder.SpacingMergeStrategy = HintsBuilder.SpacingMergeStrategy.MergeNext,
-    block: HintsBuilder.() -> Unit
-) = HintsBuilder(
-    defaultStrongSpacing = defaultStrongSpacing,
-    defaultWeakSpacing = defaultWeakSpacing,
-    spacingMergeStrategy = spacingMergeStrategy
-).apply(block).build()
+    spacingMergeStrategy: HintsBuilderScope.SpacingMergeStrategy = HintsBuilderScope.SpacingMergeStrategy.MergeNext,
+): HintsBuilder = {
+    HintsBuilderScope(
+        defaultStrongSpacing = defaultStrongSpacing,
+        defaultWeakSpacing = defaultWeakSpacing,
+        spacingMergeStrategy = spacingMergeStrategy
+    ).apply(it).build()
+}
 
 @DslMarker
 annotation class HintsBuilderDsl
 
 @HintsBuilderDsl
-class HintsBuilder internal constructor(
+class HintsBuilderScope internal constructor(
     private val defaultStrongSpacing: String,
     private val defaultWeakSpacing: String,
     private val spacingMergeStrategy: SpacingMergeStrategy

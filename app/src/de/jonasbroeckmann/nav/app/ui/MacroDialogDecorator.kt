@@ -1,4 +1,4 @@
-package de.jonasbroeckmann.nav.app.ui.dialogs
+package de.jonasbroeckmann.nav.app.ui
 
 import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.TextStyles

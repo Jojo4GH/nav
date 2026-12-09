@@ -149,7 +149,7 @@ class MacroScopeTest : TestSpec({
 })
 
 context(_: TestScope, _: MainController)
-private fun MacroRunContext.Companion.testRun(
+private companion fun MacroRunContext.testRun(
     macro: Macro,
     vararg additionalMacros: Macro,
     run: context(MacroTraceContext) MacroCallScope.() -> Unit

@@ -2,8 +2,8 @@
 
 package de.jonasbroeckmann.nav.app.macros.components
 
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.context
-import de.jonasbroeckmann.nav.app.macros.components.MacroProperty.Companion.tryModify
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
@@ -126,14 +126,8 @@ sealed class KnownMacroProperty : MacroProperty {
     ) : MacroValueStorage {
         override fun contains(key: String): Boolean = key in byName
 
-        override fun get(key: String): MacroValue? {
-            if (key !in this) {
-                scope.warning("'$key' is not a known property")
-                return null
-            }
-            context(scope) {
-                return byName[key]?.get()
-            }
+        override fun get(key: String): MacroValue? = context(scope) {
+            propertyOrWarning(key)?.get()
         }
 
         override fun value(): Nothing {
@@ -143,24 +137,17 @@ sealed class KnownMacroProperty : MacroProperty {
         class Mutable(
             private val scope: MacroModificationScope
         ) : MutableMacroValueStorage, MacroValueStorage by Storage(scope) {
-            override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?) {
-                if (key !in this) {
-                    scope.warning("'$key' is not a known property")
-                    return
-                }
-                context(scope) {
-                    @Suppress("detekt:BackingPropertyNaming")
-                    val _ = byName[key]?.tryModify(printOnFail = true, modifier = modifier)
-                }
+            override fun modify(key: String, modifier: (MacroValue?) -> MacroValue?): Unit = context(scope) {
+                mutablePropertyOrWarning(key)?.modify(modifier)
             }
 
-            override fun set(key: String, newValue: MacroValue?) {
-                modify(key) { newValue }
+            override fun set(key: String, newValue: MacroValue?): Unit = context(scope) {
+                mutablePropertyOrWarning(key)?.set(newValue)
             }
         }
     }
 
-    companion object {
+    companion {
         private val all get() = listOf(
             WorkingDirectory,
             StartingDirectory,
@@ -180,6 +167,21 @@ sealed class KnownMacroProperty : MacroProperty {
         )
         private val byName by lazy {
             all.associateBy { it.name }
+        }
+
+        context(logger: Logger)
+        private fun propertyOrWarning(key: String) = byName[key] ?: run {
+            logger.warning("'$key' is not a known property")
+            null
+        }
+
+        context(logger: Logger)
+        private fun mutablePropertyOrWarning(key: String): MacroProperty.Mutable? {
+            val property = propertyOrWarning(key) ?: return null
+            return property as? MacroProperty.Mutable ?: run {
+                logger.danger("Cannot modify ${property.name} as it is not mutable.")
+                null
+            }
         }
 
         fun from(expression: MacroExpression): Set<KnownMacroProperty> = when (expression) {

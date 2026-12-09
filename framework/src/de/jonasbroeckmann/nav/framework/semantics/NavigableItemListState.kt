@@ -65,7 +65,7 @@ data class NavigableItemListState<Item> private constructor(
         return withCursor(cursor)
     }
 
-    companion object {
+    companion {
         fun <Item> initial(
             items: List<Item>,
             cursor: Int,

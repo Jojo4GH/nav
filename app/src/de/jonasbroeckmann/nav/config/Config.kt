@@ -16,8 +16,8 @@ import de.jonasbroeckmann.nav.app.state.State
 import de.jonasbroeckmann.nav.app.ui.EntryColumn
 import de.jonasbroeckmann.nav.command.PartialContext
 import de.jonasbroeckmann.nav.dangerThrowable
-import de.jonasbroeckmann.nav.framework.semantics.AutocompleteAutoNavigation
-import de.jonasbroeckmann.nav.framework.semantics.AutocompleteStyle
+import de.jonasbroeckmann.nav.framework.input.NavigationKeys
+import de.jonasbroeckmann.nav.framework.semantics.Autocomplete
 import de.jonasbroeckmann.nav.framework.utils.absolute
 import de.jonasbroeckmann.nav.framework.utils.div
 import de.jonasbroeckmann.nav.framework.utils.exists
@@ -44,7 +44,7 @@ data class Config private constructor(
     val limitToTerminalHeight: Boolean = true,
     val maxVisibleEntries: Int = 40,
     val maxVisiblePathElements: Int = 6,
-    val showHiddenEntries: Boolean = true,
+    val showHiddenEntries: Boolean = false,
     val inputTimeoutMillis: Int = 4,
     val suppressInitCheck: Boolean = false,
     val autoCheckForUpdates: Boolean = true,
@@ -63,7 +63,7 @@ data class Config private constructor(
     @SerialName("colors")
     val partialColors: PartialColors = PartialColors(),
     val accessibility: Accessibility = Accessibility(),
-    val autocomplete: Autocomplete = Autocomplete(),
+    val autocomplete: AutocompleteConfig = AutocompleteConfig(),
     val modificationTime: ModificationTime = ModificationTime(),
 
     val entryMacros: List<EntryMacro> = emptyList(),
@@ -74,39 +74,39 @@ data class Config private constructor(
 
     @Serializable
     data class Keys(
-        val cursor: Cursor = Cursor(),
-        val nav: Nav = Nav(),
-        val menu: Menu = Menu(),
-        val submit: KeyboardEvent = KeyboardEvent("Enter"),
-        val cancel: KeyboardEvent = EscapeOrDelete,
-        val filter: Filter = Filter()
-    ) {
+        override val cursor: Cursor = Cursor(),
+        override val nav: Nav = Nav(),
+        override val menu: Menu = Menu(),
+        override val submit: KeyboardEvent = KeyboardEvent("Enter"),
+        override val cancel: KeyboardEvent = EscapeOrDelete,
+        override val filter: Filter = Filter()
+    ) : NavigationKeys {
         @Serializable
         data class Cursor(
-            val up: KeyboardEvent = KeyboardEvent("ArrowUp"),
-            val down: KeyboardEvent = KeyboardEvent("ArrowDown"),
-            val home: KeyboardEvent = KeyboardEvent("Home"),
-            val end: KeyboardEvent = KeyboardEvent("End")
-        )
+            override val up: KeyboardEvent = KeyboardEvent("ArrowUp"),
+            override val down: KeyboardEvent = KeyboardEvent("ArrowDown"),
+            override val home: KeyboardEvent = KeyboardEvent("Home"),
+            override val end: KeyboardEvent = KeyboardEvent("End")
+        ) : NavigationKeys.Cursor
 
         @Serializable
         data class Menu(
-            val up: KeyboardEvent = KeyboardEvent("PageUp"),
-            val down: KeyboardEvent = KeyboardEvent("PageDown"),
-        )
+            override val up: KeyboardEvent = KeyboardEvent("PageUp"),
+            override val down: KeyboardEvent = KeyboardEvent("PageDown"),
+        ) : NavigationKeys.Menu
 
         @Serializable
         data class Nav(
-            val up: KeyboardEvent = KeyboardEvent("ArrowLeft"),
-            val into: KeyboardEvent = KeyboardEvent("ArrowRight"),
-            val open: KeyboardEvent = KeyboardEvent("ArrowRight")
-        )
+            override val up: KeyboardEvent = KeyboardEvent("ArrowLeft"),
+            override val into: KeyboardEvent = KeyboardEvent("ArrowRight"),
+            override val open: KeyboardEvent = KeyboardEvent("ArrowRight")
+        ) : NavigationKeys.Nav
 
         @Serializable
         data class Filter(
-            val autocomplete: KeyboardEvent = KeyboardEvent("Tab"),
-            val clear: KeyboardEvent = EscapeOrDelete
-        )
+            override val autocomplete: KeyboardEvent = KeyboardEvent("Tab"),
+            override val clear: KeyboardEvent = EscapeOrDelete
+        ) : NavigationKeys.Filter
     }
 
     @Serializable
@@ -195,31 +195,36 @@ data class Config private constructor(
     )
 
     @Serializable
-    data class Autocomplete(
-        val style: Style = Style.CommonPrefixCycle,
-        val autoNavigation: AutoNavigation = AutoNavigation.OnSingleAfterCompletion,
-    ) {
+    data class AutocompleteConfig(
+        @SerialName("style")
+        private val styleConfig: Style = Style.CommonPrefixCycle,
+        @SerialName("autoNavigation")
+        private val autoNavigationConfig: AutoNavigation = AutoNavigation.OnSingleAfterCompletion,
+    ) : Autocomplete {
+        override val style get() = styleConfig.value
+        override val autoNavigation get() = autoNavigationConfig.value
+
         @Suppress("unused")
         @Serializable
-        enum class Style(val value: AutocompleteStyle) {
+        enum class Style(val value: Autocomplete.Style) {
             /** Auto complete the largest common prefix and stop */
-            CommonPrefixStop(AutocompleteStyle.CommonPrefixStop),
+            CommonPrefixStop(Autocomplete.Style.CommonPrefixStop),
 
             /** Auto complete the largest common prefix and cycle through all entries */
-            CommonPrefixCycle(AutocompleteStyle.CommonPrefixCycle),
+            CommonPrefixCycle(Autocomplete.Style.CommonPrefixCycle),
         }
 
         @Suppress("unused")
         @Serializable
-        enum class AutoNavigation(val value: AutocompleteAutoNavigation) {
+        enum class AutoNavigation(val value: Autocomplete.AutoNavigation) {
             /** Do not auto navigate */
-            None(AutocompleteAutoNavigation.None),
+            None(Autocomplete.AutoNavigation.None),
 
             /** Auto complete the entry and on second action navigate */
-            OnSingleAfterCompletion(AutocompleteAutoNavigation.OnSingleAfterCompletion),
+            OnSingleAfterCompletion(Autocomplete.AutoNavigation.OnSingleAfterCompletion),
 
             /** Auto complete the entry and navigate immediately (not recommended) */
-            OnSingle(AutocompleteAutoNavigation.OnSingle),
+            OnSingle(Autocomplete.AutoNavigation.OnSingle),
         }
     }
 
@@ -281,7 +286,7 @@ data class Config private constructor(
             .replace(PLACEHOLDER_ENTRY_NAME, currentEntry.path.name)
             .replace(PLACEHOLDER_FILTER, state.filter)
 
-        companion object {
+        companion {
             private const val PLACEHOLDER_INITIAL_DIR = "{initialDir}"
             private const val PLACEHOLDER_DIR = "{dir}"
             private const val PLACEHOLDER_ENTRY_PATH = "{entryPath}"
@@ -297,7 +302,7 @@ data class Config private constructor(
         ExitAtInitialDirectory,
     }
 
-    companion object {
+    companion {
         val Default = Config()
 
         val DefaultPaths by lazy {
@@ -308,12 +313,6 @@ data class Config private constructor(
             )
         }
         const val ENV_VAR_NAME = "NAV_CONFIG"
-
-        private fun Path.isValidFile(mustExist: Boolean) = when {
-            exists() -> isRegularFile()
-            mustExist -> false
-            else -> true
-        }
 
         fun findFilePath(
             explicitPaths: List<Path> = emptyList(),
@@ -422,4 +421,10 @@ data class Config private constructor(
 
         private val EscapeOrDelete get() = KeyboardEvent("Escape")
     }
+}
+
+private fun Path.isValidFile(mustExist: Boolean) = when {
+    exists() -> isRegularFile()
+    mustExist -> false
+    else -> true
 }

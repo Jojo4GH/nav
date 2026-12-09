@@ -11,11 +11,13 @@ import de.jonasbroeckmann.nav.app.state.Entry
 import de.jonasbroeckmann.nav.app.state.Entry.Type.*
 import de.jonasbroeckmann.nav.app.state.State
 import de.jonasbroeckmann.nav.config.StylesProvider
+import de.jonasbroeckmann.nav.config.style
 import de.jonasbroeckmann.nav.config.styles
 import de.jonasbroeckmann.nav.framework.action.KeyAction
+import de.jonasbroeckmann.nav.framework.input.prettyName
 import de.jonasbroeckmann.nav.framework.ui.FillLayout
 import de.jonasbroeckmann.nav.framework.ui.FlowRowLayout
-import de.jonasbroeckmann.nav.framework.ui.HintsBuilder
+import de.jonasbroeckmann.nav.framework.ui.HintsBuilderScope
 import de.jonasbroeckmann.nav.framework.ui.buildTextFieldContent
 import de.jonasbroeckmann.nav.utils.Paths
 import de.jonasbroeckmann.nav.utils.RealSystemPathSeparator
@@ -294,21 +296,18 @@ private fun buildName(
     filter: String,
     selectedNamePrefix: String,
     unselectedNamePrefix: String
-): String {
-    val filterMarkerStyle = styles.filterMarker + TextStyles.bold
-    val selectedStyle = TextStyles.inverse
-    return entry.path.name
-        .let { highlightFilterOccurrences(it, filter, filterMarkerStyle) }
-        .let { if (isSelected) selectedStyle(it) else it }
-        .let { "\u0006$it" } // prevent filter highlighting from getting removed
-        .dressUpEntryName(entry, isSelected = isSelected, showLinkTarget = true)
-        .let {
-            when (isSelected) {
-                true -> "${styles.path(selectedNamePrefix)}$it"
-                false -> "${styles.nameDecorations(unselectedNamePrefix)}$it"
-            }
+) = defaultItemStyle(
+    item = entry.path.name,
+    filter = filter,
+    isSelected = isSelected,
+)
+    .dressUpEntryName(entry, isSelected = isSelected, showLinkTarget = true)
+    .let {
+        when (isSelected) {
+            true -> "${styles.path(selectedNamePrefix)}$it"
+            false -> "${styles.nameDecorations(unselectedNamePrefix)}$it"
         }
-}
+    }
 
 context(_: StylesProvider)
 private fun String.dressUpEntryName(entry: Entry, isSelected: Boolean, showLinkTarget: Boolean = false): String {
@@ -369,11 +368,11 @@ context(_: StylesProvider)
 private fun buildNavHints(
     state: State,
     debugMode: Boolean
-): Widget = buildDefaultHints(
+): Widget = defaultHintsBuilder(
     defaultStrongSpacing = styles.genericElements("• "),
     defaultWeakSpacing = "",
     spacingMergeStrategy = MergeNext
-) {
+).invoke {
     if (state.inQuickMacroMode) {
         addQuickMacroModeHints(state)
     } else {
@@ -397,13 +396,13 @@ private fun buildNavHints(
 }
 
 context(_: StylesProvider)
-private fun HintsBuilder.addNormalModeHints(state: State) {
+private fun HintsBuilderScope.addNormalModeHints(state: State) {
     fun addAction(action: KeyAction<State, *>, weakSpacing: Boolean = false) = addAction(
         action = action,
         context = state,
         inputMode = state.inputMode,
         weakSpacing = weakSpacing
-    ) { render() }
+    ) { defaultActionRenderer() }
 
     addAction(state.normalModeActions.navigateUp)
 
@@ -430,7 +429,7 @@ private fun HintsBuilder.addNormalModeHints(state: State) {
 }
 
 context(_: StylesProvider)
-private fun HintsBuilder.addQuickMacroModeHints(state: State) {
+private fun HintsBuilderScope.addQuickMacroModeHints(state: State) {
     val name = when (state.currentItem?.type) {
         Directory -> "dir"
         RegularFile -> "file"
@@ -440,12 +439,12 @@ private fun HintsBuilder.addQuickMacroModeHints(state: State) {
     }
     add { state.currentItem.style(name) }
     addSpacing { styles.genericElements(" │ ") }
-    addAction(state.quickMacroModeActions.cancelQuickMacroMode, state, state.inputMode) { render() }
+    addAction(state.quickMacroModeActions.cancelQuickMacroMode, state, state.inputMode) { defaultActionRenderer() }
     val availableMacros = context(state) {
         state.quickMacroModeActions.quickMacroModeMacroActions.filter { it.isAvailable(state.inputMode) }
     }
     availableMacros.forEach {
-        addAction(it, state, state.inputMode) { render() }
+        addAction(it, state, state.inputMode) { defaultActionRenderer() }
     }
     when {
         state.quickMacroModeActions.quickMacroModeMacroActions.isEmpty() -> add { styles.keyHintLabels("No macros defined") }
@@ -472,15 +471,15 @@ private fun buildMenu(state: State) = grid {
             cell(styles.genericElements("│"))
             val isSelected = i == state.menuCursor
             if (isSelected) {
-                cell(state.normalModeActions.menuSubmit.render(state))
+                cell(defaultActionRenderer.render(state.normalModeActions.menuSubmit, state))
                 cell(
-                    item.render(state).let { rendered ->
+                    defaultActionRenderer.render(item, state).let { rendered ->
                         item.selectedStyle?.let { it(rendered) + " " } ?: rendered
                     }
                 )
             } else {
                 cell("")
-                cell(item.render(state))
+                cell(defaultActionRenderer.render(item, state))
             }
         }
     }
@@ -489,10 +488,10 @@ private fun buildMenu(state: State) = grid {
 context(_: StylesProvider)
 private fun buildMenuHints(
     state: State
-) = buildDefaultHints {
-    addAction(state.normalModeActions.closeMenu, state, state.inputMode) { render() }
-    addAction(state.normalModeActions.menuUp, state, state.inputMode, weakSpacing = true) { render() }
-    addAction(state.normalModeActions.menuDown, state, state.inputMode, weakSpacing = true) { render() }
+) = defaultHintsBuilder().invoke {
+    addAction(state.normalModeActions.closeMenu, state, state.inputMode) { defaultActionRenderer() }
+    addAction(state.normalModeActions.menuUp, state, state.inputMode, weakSpacing = true) { defaultActionRenderer() }
+    addAction(state.normalModeActions.menuDown, state, state.inputMode, weakSpacing = true) { defaultActionRenderer() }
     val anyNavigationShown = context(state) {
         listOf(state.normalModeActions.closeMenu, state.normalModeActions.menuUp).any { it.isShown(state.inputMode) }
     }

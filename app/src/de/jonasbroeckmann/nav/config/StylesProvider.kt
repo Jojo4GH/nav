@@ -1,7 +1,9 @@
 package de.jonasbroeckmann.nav.config
 
-interface StylesProvider {
-    val styles: Styles
+import de.jonasbroeckmann.nav.framework.ui.BasicStylesProvider
+
+interface StylesProvider : BasicStylesProvider {
+    override val styles: Styles
 }
 
 context(stylesProvider: StylesProvider)

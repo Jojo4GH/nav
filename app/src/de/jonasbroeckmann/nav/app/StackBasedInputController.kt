@@ -19,7 +19,7 @@ internal class StackBasedInputController(
     private val onCtrlC: StackBasedInputController.() -> Unit,
 ) : InputController {
     private data class InputModeStackEntry(val mode: InputMode, val id: Int = nextId++) {
-        private companion object {
+        companion {
             private var nextId = 0
         }
     }

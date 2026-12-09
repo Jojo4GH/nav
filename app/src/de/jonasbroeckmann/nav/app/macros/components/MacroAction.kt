@@ -16,16 +16,17 @@ import de.jonasbroeckmann.nav.app.macros.expressions.evaluateToValue
 import de.jonasbroeckmann.nav.app.macros.expressions.set
 import de.jonasbroeckmann.nav.app.macros.macroTrace
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePath
-import de.jonasbroeckmann.nav.app.macros.templates.TemplateString.Companion.evaluateToAbsolutePathToDirectoryOrNull
+import de.jonasbroeckmann.nav.app.macros.templates.evaluateToAbsolutePath
+import de.jonasbroeckmann.nav.app.macros.templates.evaluateToAbsolutePathToDirectoryOrNull
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.app.macros.values.MacroValue.Companion.stringify
+import de.jonasbroeckmann.nav.app.macros.values.stringify
 import de.jonasbroeckmann.nav.app.state.updateState
-import de.jonasbroeckmann.nav.app.ui.dialogs.defaultChoicePrompt
-import de.jonasbroeckmann.nav.app.ui.dialogs.defaultTextPrompt
+import de.jonasbroeckmann.nav.app.ui.defaultChoicePrompt
+import de.jonasbroeckmann.nav.app.ui.defaultTextPrompt
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.utils.atomicMove
 import de.jonasbroeckmann.nav.framework.utils.children
+import de.jonasbroeckmann.nav.framework.utils.copyRecursively
 import de.jonasbroeckmann.nav.framework.utils.createDirectories
 import de.jonasbroeckmann.nav.framework.utils.delete
 import de.jonasbroeckmann.nav.framework.utils.deleteRecursively
@@ -310,6 +311,35 @@ sealed interface MacroAction : MacroRunnable {
     }
 
     @Serializable
+    @SerialName("copy")
+    data class Copy(
+        val copy: TemplateString,
+        val to: TemplateString,
+        val silent: Boolean = false
+    ) : MacroAction {
+        context(scope: MacroCallScope, traceContext: MacroTraceContext)
+        override fun run() {
+            val source = copy.evaluateToAbsolutePath()
+            val destination = to.evaluateToAbsolutePath()
+            if (!source.exists()) {
+                if (!silent) {
+                    scope.traceWarning(includeTrace = false) { "Cannot copy item because it does not exist: $source" }
+                }
+                return
+            }
+            if (destination.exists()) {
+                if (!silent) {
+                    scope.traceWarning(includeTrace = false) { "Cannot copy item because destination already exists: $destination" }
+                }
+                return
+            }
+            destination.parent?.createDirectories()
+            source.copyRecursively(destination)
+            updateState { updatedEntries { it.path == destination } }
+        }
+    }
+
+    @Serializable
     @SerialName("delete")
     data class Delete(
         val delete: TemplateString,
@@ -374,7 +404,7 @@ sealed interface MacroAction : MacroRunnable {
             }
         }
 
-        companion object {
+        companion {
             operator fun invoke(vararg pairs: Pair<ExpressionString, TemplateString>) = Set(mapOf(*pairs))
         }
     }
@@ -498,6 +528,7 @@ sealed interface MacroAction : MacroRunnable {
                     WriteFile.serializer(),
                     CreateDirectory.serializer(),
                     Move.serializer(),
+                    Copy.serializer(),
                     Delete.serializer(),
                     ChildrenOf.serializer(),
                     Set.serializer(),
