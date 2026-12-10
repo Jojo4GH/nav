@@ -22,6 +22,9 @@ settings:
       enabled: true
       functions:
         - io.kotest.matchers.shouldBe
+  ktor:
+    enabled: true
+    version: 3.5.1
 
 dependencies:
   - $libs.kotlinx.coroutines.core
@@ -36,17 +39,20 @@ dependencies:
   - $libs.mordant.coroutines
   - $libs.mordant.markdown
   - $libs.kommand
-  - $libs.ktor.client.core
-  - $libs.ktor.client.contentNegotiation
-  - $libs.ktor.serialization.kotlinx.json
   - $libs.parsus
+  - $ktor.client.core
+  - $ktor.client.contentNegotiation
+  - $ktor.serialization.kotlinx.json
   - //framework: exported
 
+dependencies@jvm:
+  - $ktor.client.java
+
 dependencies@linux:
-  - $libs.ktor.client.curl
+  - io.ktor:ktor-client-curl
 
 dependencies@mingw:
-  - $libs.ktor.client.winhttp
+  - $ktor.client.winhttp
 
 test-dependencies:
   - $libs.kotest.framework.engine
