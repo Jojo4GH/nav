@@ -4,7 +4,8 @@ import com.github.ajalt.mordant.input.InputEvent
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.input.enterRawMode
 import com.github.ajalt.mordant.input.isCtrlC
-import de.jonasbroeckmann.nav.command.PartialContext
+import com.github.ajalt.mordant.terminal.Terminal
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.framework.input.InputController
 import de.jonasbroeckmann.nav.framework.input.InputMode
 import de.jonasbroeckmann.nav.framework.input.InputModeScope
@@ -12,7 +13,8 @@ import de.jonasbroeckmann.nav.printlnOnDebug
 import kotlin.time.Duration
 
 internal class StackBasedInputController(
-    private val context: PartialContext,
+    private val logger: Logger,
+    private val terminal: Terminal,
     private val inputTimeout: Duration,
     private val onInputModeChanged: (InputMode) -> Unit,
     private val onKeyboardEvent: (KeyboardEvent) -> Unit,
@@ -35,7 +37,7 @@ internal class StackBasedInputController(
     operator fun contains(mode: InputMode) = inputModeStack.any { it.mode == mode }
 
     override fun enterInputMode(mode: InputMode): InputModeScope {
-        context.printlnOnDebug { "Switching input mode $currentInputMode to $mode ..." }
+        logger.printlnOnDebug { "Switching input mode $currentInputMode to $mode ..." }
         val stackEntry = InputModeStackEntry(mode)
         inputModeStack.add(stackEntry)
         onInputModeChanged(mode)
@@ -51,20 +53,20 @@ internal class StackBasedInputController(
                 }
                 inputModeStack.removeLast()
                 onInputModeChanged(currentInputMode)
-                context.printlnOnDebug { "Restored input mode from $mode to $currentInputMode" }
+                logger.printlnOnDebug { "Restored input mode from $mode to $currentInputMode" }
             }
         }
     }
 
     private fun readInput(): InputEvent {
-        context.terminal.enterRawMode().use { rawMode ->
+        terminal.enterRawMode().use { rawMode ->
             while (true) {
                 val input = try {
                     rawMode.readEvent(inputTimeout)
                 } catch (_: RuntimeException) {
                     continue // on timeout try again
                 }
-                context.printlnOnDebug { "Received input event: $input" }
+                logger.printlnOnDebug { "Received input event: $input" }
                 if (input is KeyboardEvent) {
                     onKeyboardEvent(input)
                     if (input.isCtrlC) onCtrlC()

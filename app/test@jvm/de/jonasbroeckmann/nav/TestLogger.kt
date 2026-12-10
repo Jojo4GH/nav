@@ -1,13 +1,22 @@
 package de.jonasbroeckmann.nav
 
-class TestLogger(override val debugMode: Boolean) : Logger {
-    override fun println(message: Any?) = kotlin.io.println(message)
+import com.github.ajalt.mordant.terminal.Terminal
+import com.github.ajalt.mordant.terminal.TerminalInterface
+import de.jonasbroeckmann.nav.command.TerminalLogger
 
-    override fun info(message: Any?) = println("INFO: $message")
+class TestLogger(
+    override val debugMode: Boolean,
+    terminalInterface: TerminalInterface
+) : TerminalLogger {
+    override val terminal = Terminal(terminalInterface = terminalInterface)
 
-    override fun success(message: Any?) = println("SUCCESS: $message")
+    override fun println(message: Any?) = terminal.println(message)
 
-    override fun warning(message: Any?) = println("WARNING: $message")
+    override fun info(message: Any?) = terminal.println("INFO: $message")
 
-    override fun danger(message: Any?) = println("DANGER: $message")
+    override fun success(message: Any?) = terminal.println("SUCCESS: $message")
+
+    override fun warning(message: Any?) = terminal.println("WARNING: $message")
+
+    override fun danger(message: Any?) = terminal.println("DANGER: $message")
 }

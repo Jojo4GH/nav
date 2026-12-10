@@ -3,6 +3,7 @@ package de.jonasbroeckmann.nav.framework.action
 import com.github.ajalt.mordant.input.InputEvent
 import com.github.ajalt.mordant.rendering.TextStyle
 import de.jonasbroeckmann.nav.framework.input.InputMode
+import de.jonasbroeckmann.nav.framework.input.InputModeProvider
 
 sealed interface Action<Context, Input : InputEvent?, Controller> {
     context(context: Context)
@@ -25,6 +26,11 @@ sealed interface Action<Context, Input : InputEvent?, Controller> {
 
     context(context: Context, controller: Controller)
     fun run(input: Input)
+}
+
+context(context: T)
+infix fun <T : InputModeProvider, I : InputEvent?, C> Action<T, I, C>.matches(input: I) = context(context) {
+    matches(input, context.inputMode)
 }
 
 inline fun <Context, Input : InputEvent?, Controller> Iterable<Action<Context, Input, Controller>>.forEachMatch(

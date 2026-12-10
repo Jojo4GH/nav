@@ -27,7 +27,7 @@ sealed class KnownMacroProperty : MacroProperty {
 
     object StartingDirectory : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "startingDirectory",
-        onGetString = { context.startingDirectory.toString() }
+        onGetString = { context.command.startingDirectory.toString() }
     )
 
     object DebugMode : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
@@ -37,7 +37,7 @@ sealed class KnownMacroProperty : MacroProperty {
 
     object Shell : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "shell",
-        onGetString = { context.commandOptions.shell?.shell.orEmpty() }
+        onGetString = { context.command.options.shell?.shell.orEmpty() }
     )
 
     object Separator : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(

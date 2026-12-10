@@ -1,7 +1,5 @@
 package de.jonasbroeckmann.nav.app
 
-import com.github.ajalt.mordant.input.InputEvent
-import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.Widget
 import com.kgit2.kommand.exception.KommandException
 import com.kgit2.kommand.process.Command
@@ -21,7 +19,6 @@ import de.jonasbroeckmann.nav.command.*
 import de.jonasbroeckmann.nav.config.Config
 import de.jonasbroeckmann.nav.config.ConfigProvider
 import de.jonasbroeckmann.nav.dangerThrowable
-import de.jonasbroeckmann.nav.framework.action.Action
 import de.jonasbroeckmann.nav.framework.input.*
 import de.jonasbroeckmann.nav.framework.input.InputMode.Normal
 import de.jonasbroeckmann.nav.framework.ui.WidgetAnimation
@@ -31,7 +28,6 @@ import de.jonasbroeckmann.nav.framework.utils.StateManager
 import de.jonasbroeckmann.nav.printlnOnDebug
 import de.jonasbroeckmann.nav.utils.exitProcess
 import de.jonasbroeckmann.nav.utils.which
-import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -39,21 +35,23 @@ import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
 
 class App private constructor(
-    partialContext: PartialContext,
+    logger: TerminalLogger,
+    command: CommandContext,
     configProvider: ConfigProvider
 ) : MainController,
     FullContext by FullContext(
-        partialContext = partialContext,
+        logger = logger,
+        command = command,
         configProvider = configProvider
     ),
     MacroSessionContext by MacroSessionContext(
-        partialContext = partialContext,
+        logger = logger,
         configProvider = configProvider
     ) {
     private val stateManager = StateManager(
         initial = State.initial(
-            startingDirectory = startingDirectory,
-            showHiddenEntries = commandOptions.showHiddenEntries ?: config.showHiddenEntries,
+            startingDirectory = command.startingDirectory,
+            showHiddenEntries = command.options.showHiddenEntries ?: config.showHiddenEntries,
             normalModeActions = NormalModeActions(this),
             quickMacroModeActions = QuickMacroModeActions(this),
             menuActions = MenuActions(this)
@@ -77,12 +75,15 @@ class App private constructor(
     }
 
     private val inputController = StackBasedInputController(
-        context = this,
+        logger = this,
+        terminal = terminal,
         inputTimeout = config.inputTimeoutMillis.takeIf { it > 0 }?.milliseconds ?: Duration.INFINITE,
         onInputModeChanged = { mode -> state = state.withInputMode(mode) },
         onKeyboardEvent = { event -> updateState { withLastReceivedEvent(event) } },
         onCtrlC = { exit() }
     )
+
+    private val inputHandler = MainInputHandler()
 
     override fun enterInputMode(mode: InputMode): InputModeScope = inputController.enterInputMode(mode)
 
@@ -122,67 +123,13 @@ class App private constructor(
         ui.tryUpdate()
         captureInputEvents { input ->
             val inputProcessTime = measureTime {
-                processInput(input)
+                inputHandler.processInput(input)
             }
             printlnOnDebug { "Processed input in $inputProcessTime" }
             val uiUpdateTime = measureTime {
                 ui.tryUpdate()
             }
             printlnOnDebug { "Updated UI in $uiUpdateTime" }
-        }
-    }
-
-    @Suppress("detekt:CyclomaticComplexMethod", "detekt:ReturnCount")
-    private fun processInput(input: InputEvent) {
-        if (input !is KeyboardEvent) return
-        if (input.ctrl) {
-            printlnOnDebug { "Entering quick macro mode ..." }
-            updateState { inQuickMacroMode(true) }
-        }
-        if (state.inQuickMacroMode) {
-            val inputWithoutCtrl = input.copy(ctrl = false)
-            for (action in state.quickMacroModeActions.all) {
-                if (context(state) { action.matches(inputWithoutCtrl, state.inputMode) }) {
-                    action.tryRun(input)
-                    updateState { inQuickMacroMode(false) }
-                    return
-                }
-            }
-            if (input.key in setOf("Control", "Shift", "Alt")) {
-                return
-            }
-            // no action matched, so we continue as normal
-            printlnOnDebug { "Exiting quick macro mode ..." }
-            updateState { inQuickMacroMode(false) }
-        }
-        for (action in state.normalModeActions.all) {
-            if (context(state) { action.matches(input, state.inputMode) }) {
-                action.tryRun(input)
-                return
-            }
-        }
-        return
-    }
-
-    private fun <E : InputEvent?> Action<State, E, MainController>.tryRun(input: E) {
-        try {
-            context(state) { run(input) }
-        } catch (e: IOException) {
-            val msg = e.message
-            when {
-                msg == null -> {
-                    danger("An unknown error occurred")
-                    info("If this should be considered a bug, please report it.")
-                }
-                msg.contains("Permission denied", ignoreCase = true) -> {
-                    danger(msg)
-                    info("Try running $BinaryName with elevated permissions :)")
-                }
-                else -> {
-                    danger("An unknown error occurred: $msg")
-                    info("If this should be considered a bug, please report it.")
-                }
-            }
         }
     }
 
@@ -295,7 +242,7 @@ class App private constructor(
         collectError: Boolean = false,
         configuration: Command.() -> Command = { this }
     ): MainController.RunCommandResult? {
-        val [exe, args] = when (val shell = commandOptions.shell) {
+        val [exe, args] = when (val shell = this.command.options.shell) {
             null -> {
                 danger("I do not know how to interpret the command without a shell: $command")
                 info("Use --init-help to get more information or use --shell to force a shell.")
@@ -352,14 +299,15 @@ class App private constructor(
     private class ExitEvent(val exitCode: Int) : Throwable()
 
     companion {
-        context(context: PartialContext)
+        context(logger: TerminalLogger)
         operator fun invoke(
-            config: Config,
-            configPath: Path?,
+            command: CommandContext,
+            configProvider: ConfigProvider,
             block: App.() -> Unit
         ): Nothing = App(
-            partialContext = context,
-            configProvider = ConfigProvider(config, configPath)
+            logger = logger,
+            command = command,
+            configProvider = configProvider
         ).execute(block)
     }
 }

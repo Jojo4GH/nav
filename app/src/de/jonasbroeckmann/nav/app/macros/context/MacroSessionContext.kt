@@ -3,7 +3,6 @@ package de.jonasbroeckmann.nav.app.macros.context
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.macros.values.*
-import de.jonasbroeckmann.nav.command.PartialContext
 import de.jonasbroeckmann.nav.config.Config
 import de.jonasbroeckmann.nav.config.ConfigProvider
 import de.jonasbroeckmann.nav.framework.utils.div
@@ -18,25 +17,25 @@ interface MacroSessionContext {
     fun privatePersistentStorage(id: Macro.Id): MutableMacroValueStorage?
 
     companion {
-        context(partialContext: PartialContext, configProvider: ConfigProvider)
+        context(logger: Logger, configProvider: ConfigProvider)
         operator fun invoke(): MacroSessionContext = MacroSessionContextImpl(
-            partialContext = partialContext,
+            logger = logger,
             configProvider = configProvider
         )
     }
 }
 
 private class MacroSessionContextImpl(
-    partialContext: PartialContext,
+    logger: Logger,
     configProvider: ConfigProvider
-) : MacroSessionContext, Logger by partialContext {
+) : MacroSessionContext {
     private val sessionStorage: MutableMacroValueStorage = InMemoryMacroValueStorage()
     private val persistentStorage: MutableMacroValueStorage? = run init@{
-        val path = (configProvider.configPath ?: Config.findConfigPath(mustExist = false, context = partialContext))
+        val path = (configProvider.loadedConfigPath ?: Config.findConfigPath(configProvider.configOptions, mustExist = false))
             ?.parent
             ?.let { it / "nav-storage.yaml" }
             ?: run {
-                partialContext.warning(
+                logger.warning(
                     """
                     Could not find path for persistent macro storage.
                     Persistent macro storage will be unavailable.
@@ -44,9 +43,9 @@ private class MacroSessionContextImpl(
                 )
                 return@init null
             }
-        YamlFileMacroValueStorage(path)
+        YamlFileMacroValueStorage(file = path, logger = logger)
     }
-    override val environmentStorage: MutableMacroValueStorage = EnvironmentMacroValueStorage()
+    override val environmentStorage: MutableMacroValueStorage = EnvironmentMacroValueStorage(logger = logger)
 
     override val sharedSessionStorage by lazy { sessionStorage.asSharedStorage() }
     override val sharedPersistentStorage by lazy { persistentStorage?.asSharedStorage() }

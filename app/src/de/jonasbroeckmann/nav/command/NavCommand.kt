@@ -32,6 +32,7 @@ import com.github.ajalt.mordant.terminal.Terminal
 import de.jonasbroeckmann.nav.Constants
 import de.jonasbroeckmann.nav.Constants.BinaryName
 import de.jonasbroeckmann.nav.Constants.IssuesUrl
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.App
 import de.jonasbroeckmann.nav.catchAllDebug
 import de.jonasbroeckmann.nav.catchAllFatal
@@ -43,6 +44,7 @@ import de.jonasbroeckmann.nav.framework.utils.createDirectories
 import de.jonasbroeckmann.nav.framework.utils.exists
 import de.jonasbroeckmann.nav.framework.utils.metadataOrNull
 import de.jonasbroeckmann.nav.framework.utils.sink
+import de.jonasbroeckmann.nav.println
 import de.jonasbroeckmann.nav.printlnOnDebug
 import de.jonasbroeckmann.nav.update.CheckForUpdatesResult
 import de.jonasbroeckmann.nav.update.checkForUpdates
@@ -56,7 +58,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.writeString
 
-class NavCommand : CliktCommand(name = BinaryName), PartialContext {
+class NavCommand : CliktCommand(name = BinaryName) {
     init {
         context {
             terminal = when (val terminalInterface = customTerminalInterface()) {
@@ -79,7 +81,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         return "The interactive and $stylish replacement for ls & cd!"
     }
 
-    override val commandOptions: CommandOptions by CommandOptionsGroup()
+    private val commandOptions: CommandOptions by CommandOptionsGroup()
 
     private class CommandOptionsGroup :
         OptionGroup(
@@ -237,7 +239,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         )
     }
 
-    override val debugMode by option(
+    private val debugMode by option(
         "--debug",
         help = "Enables debug mode."
     ).flag()
@@ -258,7 +260,7 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         "Version: ${Constants.Version} • Report issues at: $IssuesUrl"
     )
 
-    override val terminal by lazy {
+    private val terminal by lazy {
         val commandTerminal = currentContext.terminal
         val detected = commandTerminal.terminalInfo
         Terminal(
@@ -273,19 +275,26 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         )
     }
 
-    override val startingDirectory get() = directory ?: Paths.WorkingDirectory
-
-    override fun run() = catchAllFatal {
-        runBlocking(Dispatchers.Default) {
-            runInternal()
+    override fun run() {
+        val logger = TerminalLogger(
+            terminal = terminal,
+            debugMode = debugMode
+        )
+        context(logger) {
+            catchAllFatal {
+                runBlocking(Dispatchers.Default) {
+                    runInternal()
+                }
+            }
         }
     }
 
+    context(logger: TerminalLogger)
     private suspend fun CoroutineScope.runInternal() {
-        printlnOnDebug { "${terminal.terminalInfo}" }
+        logger.printlnOnDebug { "${terminal.terminalInfo}" }
 
         if (version) {
-            println("$BinaryName ${Constants.Version}")
+            logger.println("$BinaryName ${Constants.Version}")
             return
         }
 
@@ -304,20 +313,26 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
             return
         }
 
-        val [config, currentConfigPath] = Config.load()
+        val configProvider = Config.load(commandOptions)
 
-        if (currentConfigPath != null) {
-            printlnOnDebug { "Loaded config from: $currentConfigPath" }
+        if (configProvider.loadedConfigPath != null) {
+            logger.printlnOnDebug { "Loaded config from: ${configProvider.loadedConfigPath}" }
         }
-        printlnOnDebug { "Using config: $config" }
+        logger.printlnOnDebug { "Using config: ${configProvider.config}" }
 
-        if (commandOptions.shell == null && !config.suppressInitCheck) {
+        if (commandOptions.shell == null && !configProvider.config.suppressInitCheck) {
             warnIncompleteInit()
         }
 
-        App(config, currentConfigPath) {
-            if (commandOptions.editConfig) {
-                doEditConfig(currentConfigPath)
+        App(
+            command = CommandContext(
+                startingDirectory = directory ?: Paths.WorkingDirectory,
+                options = commandOptions
+            ),
+            configProvider = configProvider
+        ) {
+            if (command.options.editConfig) {
+                doEditConfig(loadedConfigPath)
             }
 
             if (config.autoCheckForUpdates) launch {
@@ -328,28 +343,30 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         }
     }
 
+    context(logger: TerminalLogger)
     private suspend fun doCheckForUpdates() {
-        when (val result = checkForUpdatesAnimated()) {
+        when (val result = checkForUpdatesAnimated(terminal)) {
             is CheckForUpdatesResult.NoUpdates -> {
-                success("✓ The latest version of $BinaryName (${Constants.Version}) is installed!")
+                logger.success("✓ The latest version of $BinaryName (${Constants.Version}) is installed!")
             }
             is CheckForUpdatesResult.UpdateAvailable -> result.print()
             is CheckForUpdatesResult.Error -> {
-                danger("✗ Failed to check for updates: ${result.message}")
+                logger.danger("✗ Failed to check for updates: ${result.message}")
             }
         }
     }
 
+    context(logger: TerminalLogger)
     private fun doInitOption(option: InitOption) {
         when (option) {
             InitOption.Info -> {
-                terminal.println()
-                Shell.printCompleteInitInfo(terminal)
+                logger.println()
+                Shell.printCompleteInitInfo()
             }
             is InitOption.Init -> {
                 if (completion == option.shell) {
                     printCompletion(option.shell)
-                    println()
+                    logger.println()
                 }
                 option.shell.printInitScript()
             }
@@ -358,18 +375,20 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         }
     }
 
+    context(logger: Logger)
     private fun printCompletion(shell: Shell) {
-        println(CompletionGenerator.generateCompletionForCommand(this, shell = shell.shell))
+        logger.println(CompletionGenerator.generateCompletionForCommand(this@NavCommand, shell = shell.shell))
     }
 
+    context(logger: Logger)
     private fun warnIncompleteInit() {
-        danger("The installation is not complete and some feature will not work.")
-        info("Use --init-help to get more information.")
+        logger.danger("The installation is not complete and some feature will not work.")
+        logger.info("Use --init-help to get more information.")
     }
 
     private fun App.doEditConfig(currentConfigPath: Path?): Nothing {
         val configPath = currentConfigPath
-            ?: Config.findConfigPath(mustExist = false)
+            ?: Config.findConfigPath(command.options, mustExist = false)
             ?: run {
                 danger("Can not use any of ${Config.DefaultPaths} as config file.")
                 exit(1)
@@ -386,17 +405,18 @@ class NavCommand : CliktCommand(name = BinaryName), PartialContext {
         exit(exitCode ?: 1)
     }
 
+    context(logger: TerminalLogger)
     private suspend fun doAutoCheckForUpdates() = catchAllDebug {
-        printlnOnDebug { "Checking for updates ..." }
+        logger.printlnOnDebug { "Checking for updates ..." }
         when (val result = checkForUpdates()) {
-            is CheckForUpdatesResult.NoUpdates -> printlnOnDebug { "No updates available." }
+            is CheckForUpdatesResult.NoUpdates -> logger.printlnOnDebug { "No updates available." }
             is CheckForUpdatesResult.UpdateAvailable -> {
                 result.print(includeReleaseNotes = false)
-                terminal.println(
+                logger.println(
                     TextStyles.dim("To disable checking for updates, set 'autoCheckForUpdates' to false in the config file.")
                 )
             }
-            is CheckForUpdatesResult.Error -> dangerOnDebug { "Failed to check for updates: ${result.message}" }
+            is CheckForUpdatesResult.Error -> logger.dangerOnDebug { "Failed to check for updates: ${result.message}" }
         }
     }
 

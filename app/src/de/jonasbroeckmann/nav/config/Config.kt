@@ -9,31 +9,28 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlException
 import com.github.ajalt.mordant.input.KeyboardEvent
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroProvider
 import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.state.Entry
 import de.jonasbroeckmann.nav.app.state.State
 import de.jonasbroeckmann.nav.app.ui.EntryColumn
-import de.jonasbroeckmann.nav.command.PartialContext
+import de.jonasbroeckmann.nav.command.ConfigOptions
 import de.jonasbroeckmann.nav.dangerThrowable
 import de.jonasbroeckmann.nav.framework.input.NavigationKeys
 import de.jonasbroeckmann.nav.framework.semantics.Autocomplete
-import de.jonasbroeckmann.nav.framework.utils.absolute
-import de.jonasbroeckmann.nav.framework.utils.div
-import de.jonasbroeckmann.nav.framework.utils.exists
-import de.jonasbroeckmann.nav.framework.utils.isRegularFile
-import de.jonasbroeckmann.nav.framework.utils.nameAndExtension
-import de.jonasbroeckmann.nav.framework.utils.source
+import de.jonasbroeckmann.nav.framework.utils.*
 import de.jonasbroeckmann.nav.printlnOnDebug
-import de.jonasbroeckmann.nav.utils.*
+import de.jonasbroeckmann.nav.utils.EnvironmentVariables
+import de.jonasbroeckmann.nav.utils.KeyboardEventAsStringSerializer
+import de.jonasbroeckmann.nav.utils.Paths
+import de.jonasbroeckmann.nav.utils.parseColor
 import kotlinx.io.files.Path
 import kotlinx.io.okio.asOkioSource
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import okio.use
-import kotlin.getValue
-import kotlin.lazy
 
 @Serializable
 data class Config private constructor(
@@ -68,10 +65,7 @@ data class Config private constructor(
 
     val entryMacros: List<EntryMacro> = emptyList(),
     override val macros: List<Macro> = emptyList(),
-) : ConfigProvider, MacroProvider {
-    override val config get() = this
-    override val configPath: Nothing? get() = null
-
+) : MacroProvider {
     @Serializable
     data class Keys(
         override val cursor: Cursor = Cursor(),
@@ -333,13 +327,13 @@ data class Config private constructor(
             }
         }
 
-        context(context: PartialContext)
         fun findConfigPath(
+            options: ConfigOptions,
             mustExist: Boolean,
             onInvalidExplicitPath: ((Path) -> Nothing)? = null
         ) = findFilePath(
             explicitPaths = listOfNotNull(
-                context.commandOptions.configPath?.let { Path(it) },
+                options.configPath?.let { Path(it) },
                 EnvironmentVariables[ENV_VAR_NAME]?.takeUnless { it.isBlank() }?.let { Path(it) }
             ),
             defaultPaths = DefaultPaths,
@@ -348,15 +342,16 @@ data class Config private constructor(
         )
 
         @Suppress("detekt:ReturnCount")
-        context(context: PartialContext)
-        fun load(): Pair<Config, Path?> {
+        context(logger: Logger)
+        fun load(options: ConfigOptions): ConfigProvider {
             fun errorOnLoad(e: Exception, message: Any?): Config {
-                context.dangerThrowable(e, "Could not load config: $message")
-                context.warning("Using default config")
+                logger.dangerThrowable(e, "Could not load config: $message")
+                logger.warning("Using default config")
                 return Default
             }
             try {
                 val path = findConfigPath(
+                    options = options,
                     mustExist = true,
                     onInvalidExplicitPath = {
                         throw IllegalArgumentException(
@@ -364,24 +359,40 @@ data class Config private constructor(
                         )
                     }
                 ) ?: run {
-                    context.printlnOnDebug { "Could not find config, using default" }
-                    return Default to null
+                    logger.printlnOnDebug { "Could not find config, using default" }
+                    return ConfigProvider(
+                        config = Default,
+                        loadedConfigPath = null,
+                        configOptions = options
+                    )
                 }
                 val [_, extension] = path.nameAndExtension
                 val config = when (extension?.lowercase()) {
                     "yaml", "yml" -> loadFromYaml(path)
                     "toml" -> loadFromToml(path)
                     else -> {
-                        context.danger("Could not determine type of config file for: $path")
-                        context.warning("Using default config")
+                        logger.danger("Could not determine type of config file for: $path")
+                        logger.warning("Using default config")
                         Default
                     }
                 }
-                return config to path
+                return ConfigProvider(
+                    config = config,
+                    loadedConfigPath = path,
+                    configOptions = options
+                )
             } catch (e: YamlException) {
-                return errorOnLoad(e, e) to null
+                return ConfigProvider(
+                    config = errorOnLoad(e, e),
+                    loadedConfigPath = null,
+                    configOptions = options
+                )
             } catch (e: Exception) {
-                return errorOnLoad(e, e.message) to null
+                return ConfigProvider(
+                    config = errorOnLoad(e, e.message),
+                    loadedConfigPath = null,
+                    configOptions = options
+                )
             }
         }
 

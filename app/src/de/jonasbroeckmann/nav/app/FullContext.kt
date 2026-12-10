@@ -1,9 +1,11 @@
 package de.jonasbroeckmann.nav.app
 
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.MacroProvider
 import de.jonasbroeckmann.nav.app.macros.components.DefaultMacro
 import de.jonasbroeckmann.nav.app.macros.onLoaded
-import de.jonasbroeckmann.nav.command.PartialContext
+import de.jonasbroeckmann.nav.command.CommandContext
+import de.jonasbroeckmann.nav.command.TerminalLogger
 import de.jonasbroeckmann.nav.config.Config
 import de.jonasbroeckmann.nav.config.ConfigProvider
 import de.jonasbroeckmann.nav.config.StylesProvider
@@ -12,15 +14,24 @@ import de.jonasbroeckmann.nav.utils.EnvironmentVariables
 import de.jonasbroeckmann.nav.utils.which
 import kotlinx.serialization.encodeToString
 
-interface FullContext : PartialContext, ConfigProvider, StylesProvider, MacroProvider {
+interface FullContext : TerminalLogger, ConfigProvider, StylesProvider, MacroProvider {
+    val command: CommandContext
+
     val editorCommand: String?
 
     val accessibilitySimpleColors: Boolean
     val accessibilityDecorations: Boolean
 
     companion {
-        context(partialContext: PartialContext, configProvider: ConfigProvider)
-        operator fun invoke(): FullContext = FullContextImpl(partialContext, configProvider)
+        operator fun invoke(
+            logger: TerminalLogger,
+            command: CommandContext,
+            configProvider: ConfigProvider
+        ): FullContext = FullContextImpl(
+            logger = logger,
+            command = command,
+            configProvider = configProvider
+        )
     }
 }
 
@@ -28,18 +39,19 @@ context(context: FullContext)
 val context get() = context
 
 private class FullContextImpl(
-    partialContext: PartialContext,
+    logger: TerminalLogger,
+    override val command: CommandContext,
     configProvider: ConfigProvider
 ) : FullContext,
-    PartialContext by partialContext,
+    TerminalLogger by logger,
     ConfigProvider by configProvider,
     MacroProvider by MacroProvider(DefaultMacro.macros + configProvider.config.macros).onLoaded({
-        partialContext.printlnOnDebug { "\nLoaded ${it.size} macros:" }
-        partialContext.printlnOnDebug { Config.Yaml.encodeToString(it) + "\n" }
+        logger.printlnOnDebug { "\nLoaded ${it.size} macros:" }
+        logger.printlnOnDebug { Config.Yaml.encodeToString(it) + "\n" }
     }) {
     override val editorCommand by lazy {
         // override editor from command line argument or config or fill in default editor
-        commandOptions.editor
+        command.options.editor
             ?.also { printlnOnDebug { "Using editor from command line argument: $it" } }
             ?: config.editor
             ?: findDefaultEditorCommand()
@@ -47,7 +59,7 @@ private class FullContextImpl(
 
     override val styles by lazy {
         // override from command line argument or config or fill in based on terminal capabilities
-        val useSimpleColors = commandOptions.renderMode.accessibility.simpleColors
+        val useSimpleColors = command.options.renderMode.accessibility.simpleColors
             ?: config.accessibility.simpleColors
             ?: when (terminal.terminalInfo.ansiLevel) {
                 TRUECOLOR, ANSI256 -> false
@@ -60,7 +72,7 @@ private class FullContextImpl(
     }
 
     override val accessibilitySimpleColors by lazy {
-        commandOptions.renderMode.accessibility.simpleColors
+        command.options.renderMode.accessibility.simpleColors
             ?: config.accessibility.simpleColors
             ?: when (terminal.terminalInfo.ansiLevel) {
                 TRUECOLOR, ANSI256 -> false
@@ -69,7 +81,7 @@ private class FullContextImpl(
     }
 
     override val accessibilityDecorations by lazy {
-        commandOptions.renderMode.accessibility.decorations
+        command.options.renderMode.accessibility.decorations
             ?: config.accessibility.decorations
             ?: when (terminal.terminalInfo.ansiLevel) {
                 TRUECOLOR, ANSI256, ANSI16 -> false
@@ -80,29 +92,29 @@ private class FullContextImpl(
     companion {
         private val DefaultEditorPrograms = listOf("nano", "nvim", "vim", "vi", "code", "notepad")
 
-        context(context: PartialContext)
+        context(logger: Logger)
         private fun findDefaultEditorCommand(): String? {
-            context.printlnOnDebug { "Searching for default editor:" }
+            logger.printlnOnDebug { "Searching for default editor:" }
 
             fun checkEnvVar(name: String): String? {
                 val value = EnvironmentVariables[name]?.trim() ?: run {
-                    context.printlnOnDebug { $$"  $$$name not set" }
+                    logger.printlnOnDebug { $$"  $$$name not set" }
                     return null
                 }
                 if (value.isBlank()) {
-                    context.printlnOnDebug { $$"  $$$name is empty" }
+                    logger.printlnOnDebug { $$"  $$$name is empty" }
                     return null
                 }
-                context.printlnOnDebug { $$"  Using value of $$$name: $$value" }
+                logger.printlnOnDebug { $$"  Using value of $$$name: $$value" }
                 return value
             }
 
             fun checkProgram(name: String): String? {
                 val path = which(name) ?: run {
-                    context.printlnOnDebug { $$"  $$name not found in $PATH" }
+                    logger.printlnOnDebug { $$"  $$name not found in $PATH" }
                     return null
                 }
-                context.printlnOnDebug { "  Found $name at $path" }
+                logger.printlnOnDebug { "  Found $name at $path" }
                 return "\"$path\"" // quote path to handle spaces
             }
 
@@ -114,8 +126,8 @@ private class FullContextImpl(
                 }
             }.filterNotNull().firstOrNull().also {
                 if (it == null) {
-                    context.danger("Could not find a default editor")
-                    context.warning(specifyEditorMessage)
+                    logger.danger("Could not find a default editor")
+                    logger.warning(specifyEditorMessage)
                 }
             }
         }

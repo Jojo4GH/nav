@@ -19,4 +19,14 @@ interface TerminalLogger : Logger {
     override fun warning(message: Any?) = terminal.warning(message)
 
     override fun danger(message: Any?) = terminal.danger(message)
+
+    companion {
+        operator fun invoke(
+            terminal: Terminal,
+            debugMode: Boolean
+        ) = object : TerminalLogger {
+            override val terminal get() = terminal
+            override val debugMode get() = debugMode
+        }
+    }
 }

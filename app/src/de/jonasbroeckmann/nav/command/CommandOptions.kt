@@ -3,9 +3,8 @@ package de.jonasbroeckmann.nav.command
 import com.github.ajalt.mordant.rendering.AnsiLevel
 import de.jonasbroeckmann.nav.config.Config
 
-interface CommandOptions {
+interface CommandOptions : ConfigOptions {
     val showHiddenEntries: Boolean?
-    val configPath: String?
     val editConfig: Boolean
     val editor: String?
     val forceAnsiLevel: AnsiLevel?

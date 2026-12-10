@@ -1,7 +1,6 @@
 package de.jonasbroeckmann.nav.command
 
 import com.github.ajalt.mordant.rendering.TextStyles
-import com.github.ajalt.mordant.terminal.Terminal
 import de.jonasbroeckmann.nav.Constants
 import de.jonasbroeckmann.nav.Constants.BinaryName
 import de.jonasbroeckmann.nav.utils.RealSystemPathSeparator
@@ -117,11 +116,12 @@ enum class Shell(
         println(profileCommand)
     }
 
-    fun printInitInfo(terminal: Terminal) = with(terminal) {
-        println(
+    context(logger: TerminalLogger)
+    fun printInitInfo() = with(logger.terminal.theme) {
+        logger.println(
             """
-            ${theme.style("style1")(shell.padEnd(maxShellNameLength))}
-            ${TextStyles.dim("Add the following to the end of ")}${theme.style("style2")(profileLocation)}${TextStyles.dim(":")}
+            ${style("style1")(shell.padEnd(maxShellNameLength))}
+            ${TextStyles.dim("Add the following to the end of ")}${style("style2")(profileLocation)}${TextStyles.dim(":")}
             
                 $profileCommand
             
@@ -132,10 +132,11 @@ enum class Shell(
     companion {
         val available: Map<String, Shell> by lazy { entries.associateBy { it.shell } }
 
-        fun printCompleteInitInfo(terminal: Terminal) = with(terminal) {
-            entries.forEach { it.printInitInfo(terminal) }
-            println(TextStyles.dim("Other shells may also work with the bash or zsh commands."))
-            println(TextStyles.dim("To request support for other shells, visit ${TextStyles.italic(Constants.IssuesUrl)}."))
+        context(logger: TerminalLogger)
+        fun printCompleteInitInfo() {
+            entries.forEach { it.printInitInfo() }
+            logger.println(TextStyles.dim("Other shells may also work with the bash or zsh commands."))
+            logger.println(TextStyles.dim("To request support for other shells, visit ${TextStyles.italic(Constants.IssuesUrl)}."))
         }
 
         operator fun invoke(shellName: String) = entries

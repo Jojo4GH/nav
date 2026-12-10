@@ -1,6 +1,6 @@
 package de.jonasbroeckmann.nav.app.macros.context
 
-import de.jonasbroeckmann.nav.TestSpec
+import de.jonasbroeckmann.nav.FullContextSpec
 import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.components.Macro
@@ -15,7 +15,7 @@ import de.jonasbroeckmann.nav.withMainController
 import io.kotest.core.test.TestScope
 import io.kotest.matchers.shouldBe
 
-class MacroScopeTest : TestSpec({
+class MacroScopeTest : FullContextSpec({
     test("local private and shared variables") {
         withMainController {
             val macro = Macro(
