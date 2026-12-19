@@ -4,5 +4,5 @@ import kotlinx.io.files.Path
 
 data class CommandContext(
     val startingDirectory: Path,
-    val options: CommandOptions
+    val options: NavCommandOptions
 )

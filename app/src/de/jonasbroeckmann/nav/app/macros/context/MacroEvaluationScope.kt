@@ -15,7 +15,10 @@ interface MacroEvaluationScope : FullContext, StateProvider {
         fun emptyFor(macro: Macro): MacroEvaluationScope = MacroEvaluationScopeBase(
             fullContext = fullContext,
             stateProvider = stateProvider,
-            sessionContext = MacroSessionContext(),
+            sessionContext = MacroSessionContext(
+                logger = fullContext,
+                configProvider = fullContext
+            ),
             macroId = macro.id,
             sharedLocalStorage = InMemoryMacroValueStorage()
         )

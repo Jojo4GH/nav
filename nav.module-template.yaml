@@ -2,6 +2,7 @@ settings:
   kotlin:
     version: 2.5.0
     optIns:
+      - kotlin.contracts.ExperimentalContracts
       - kotlin.ExperimentalStdlibApi
     freeCompilerArgs:
       - -Xexpect-actual-classes

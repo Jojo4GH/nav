@@ -22,6 +22,8 @@ interface FullContext : TerminalLogger, ConfigProvider, StylesProvider, MacroPro
     val accessibilitySimpleColors: Boolean
     val accessibilityDecorations: Boolean
 
+    val showHiddenEntries get() = command.options.showHiddenEntries ?: context.config.showHiddenEntries
+
     companion {
         operator fun invoke(
             logger: TerminalLogger,

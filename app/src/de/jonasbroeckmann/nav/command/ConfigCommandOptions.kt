@@ -1,5 +1,5 @@
 package de.jonasbroeckmann.nav.command
 
-interface ConfigOptions {
+interface ConfigCommandOptions {
     val configPath: String?
 }

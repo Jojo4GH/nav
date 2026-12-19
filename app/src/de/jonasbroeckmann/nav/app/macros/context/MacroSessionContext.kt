@@ -3,8 +3,8 @@ package de.jonasbroeckmann.nav.app.macros.context
 import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.macros.values.*
-import de.jonasbroeckmann.nav.config.Config
 import de.jonasbroeckmann.nav.config.ConfigProvider
+import de.jonasbroeckmann.nav.config.findConfigPath
 import de.jonasbroeckmann.nav.framework.utils.div
 
 interface MacroSessionContext {
@@ -17,8 +17,10 @@ interface MacroSessionContext {
     fun privatePersistentStorage(id: Macro.Id): MutableMacroValueStorage?
 
     companion {
-        context(logger: Logger, configProvider: ConfigProvider)
-        operator fun invoke(): MacroSessionContext = MacroSessionContextImpl(
+        operator fun invoke(
+            logger: Logger,
+            configProvider: ConfigProvider
+        ): MacroSessionContext = MacroSessionContextImpl(
             logger = logger,
             configProvider = configProvider
         )
@@ -31,7 +33,7 @@ private class MacroSessionContextImpl(
 ) : MacroSessionContext {
     private val sessionStorage: MutableMacroValueStorage = InMemoryMacroValueStorage()
     private val persistentStorage: MutableMacroValueStorage? = run init@{
-        val path = (configProvider.loadedConfigPath ?: Config.findConfigPath(configProvider.configOptions, mustExist = false))
+        val path = configProvider.findConfigPath()
             ?.parent
             ?.let { it / "nav-storage.yaml" }
             ?: run {

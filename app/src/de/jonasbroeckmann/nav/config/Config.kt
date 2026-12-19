@@ -15,7 +15,7 @@ import de.jonasbroeckmann.nav.app.macros.components.Macro
 import de.jonasbroeckmann.nav.app.state.Entry
 import de.jonasbroeckmann.nav.app.state.State
 import de.jonasbroeckmann.nav.app.ui.EntryColumn
-import de.jonasbroeckmann.nav.command.ConfigOptions
+import de.jonasbroeckmann.nav.command.ConfigCommandOptions
 import de.jonasbroeckmann.nav.dangerThrowable
 import de.jonasbroeckmann.nav.framework.input.NavigationKeys
 import de.jonasbroeckmann.nav.framework.semantics.Autocomplete
@@ -328,7 +328,7 @@ data class Config private constructor(
         }
 
         fun findConfigPath(
-            options: ConfigOptions,
+            options: ConfigCommandOptions,
             mustExist: Boolean,
             onInvalidExplicitPath: ((Path) -> Nothing)? = null
         ) = findFilePath(
@@ -343,7 +343,7 @@ data class Config private constructor(
 
         @Suppress("detekt:ReturnCount")
         context(logger: Logger)
-        fun load(options: ConfigOptions): ConfigProvider {
+        fun load(options: ConfigCommandOptions): ConfigProvider {
             fun errorOnLoad(e: Exception, message: Any?): Config {
                 logger.dangerThrowable(e, "Could not load config: $message")
                 logger.warning("Using default config")
@@ -363,7 +363,7 @@ data class Config private constructor(
                     return ConfigProvider(
                         config = Default,
                         loadedConfigPath = null,
-                        configOptions = options
+                        configCommandOptions = options
                     )
                 }
                 val [_, extension] = path.nameAndExtension
@@ -379,19 +379,19 @@ data class Config private constructor(
                 return ConfigProvider(
                     config = config,
                     loadedConfigPath = path,
-                    configOptions = options
+                    configCommandOptions = options
                 )
             } catch (e: YamlException) {
                 return ConfigProvider(
                     config = errorOnLoad(e, e),
                     loadedConfigPath = null,
-                    configOptions = options
+                    configCommandOptions = options
                 )
             } catch (e: Exception) {
                 return ConfigProvider(
                     config = errorOnLoad(e, e.message),
                     loadedConfigPath = null,
-                    configOptions = options
+                    configCommandOptions = options
                 )
             }
         }

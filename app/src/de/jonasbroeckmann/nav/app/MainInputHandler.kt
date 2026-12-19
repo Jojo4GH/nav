@@ -12,6 +12,8 @@ import kotlinx.io.IOException
 class MainInputHandler(
     private val errorCatcher: ErrorCatcher
 ) {
+    constructor(logger: Logger) : this(errorCatcher = defaultErrorCatcher(logger))
+
     @Suppress("detekt:CyclomaticComplexMethod", "detekt:ReturnCount")
     context(controller: MainController)
     fun processInput(input: InputEvent) {
@@ -48,9 +50,6 @@ class MainInputHandler(
     typealias ErrorCatcher = (throwingBlock: () -> Unit) -> Unit
 
     companion {
-        context(logger: Logger)
-        operator fun invoke() = MainInputHandler(errorCatcher = defaultErrorCatcher(logger))
-
         fun defaultErrorCatcher(logger: Logger): ErrorCatcher = { throwingBlock ->
             try {
                 throwingBlock()

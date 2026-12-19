@@ -2,6 +2,7 @@ package de.jonasbroeckmann.nav.app.state
 
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.Widget
+import de.jonasbroeckmann.nav.app.FullContext
 import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.actions.MenuActions
 import de.jonasbroeckmann.nav.app.actions.NormalModeActions
@@ -150,6 +151,15 @@ data class State private constructor(
     fun withLastReceivedEvent(event: KeyboardEvent?) = copy(lastReceivedEvent = event)
 
     companion {
+        context(context: FullContext)
+        fun initial() = initial(
+            startingDirectory = context.command.startingDirectory,
+            showHiddenEntries = context.showHiddenEntries,
+            normalModeActions = NormalModeActions(context),
+            quickMacroModeActions = QuickMacroModeActions(context),
+            menuActions = MenuActions(context)
+        )
+
         fun initial(
             startingDirectory: Path,
             showHiddenEntries: Boolean,
