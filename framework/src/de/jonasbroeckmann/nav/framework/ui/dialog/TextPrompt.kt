@@ -17,7 +17,7 @@ import de.jonasbroeckmann.nav.framework.ui.appendTextFieldContent
 import de.jonasbroeckmann.nav.framework.ui.styles
 
 context(stylesProvider: BasicStylesProvider)
-fun DialogShowScope.textPrompt(
+suspend fun DialogShowScope.textPrompt(
     title: String,
     initialText: String = "",
     placeholder: String? = null,

@@ -14,7 +14,7 @@ value class MacroActions(private val actions: List<MacroAction> = emptyList()) :
     constructor(vararg actions: MacroAction) : this(listOf(*actions))
 
     context(scope: MacroCallScope, traceContext: MacroTraceContext)
-    override fun run() {
+    override suspend fun run() {
         actions.forEachIndexed { i, action ->
             macroTrace({ MacroTraceElement.ActionAtIndex(i, action) }) {
                 scope.printlnOnDebug { "Running macro action: $action" }

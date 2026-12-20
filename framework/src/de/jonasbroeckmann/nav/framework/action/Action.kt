@@ -25,7 +25,7 @@ sealed interface Action<Context, Input : InputEvent?, Controller> {
     fun isShown(mode: InputMode?) = !isHidden() && isAvailable(mode)
 
     context(context: Context, controller: Controller)
-    fun run(input: Input)
+    suspend fun run(input: Input)
 }
 
 context(context: T)
@@ -47,7 +47,7 @@ inline fun <Context, Input : InputEvent?, Controller> Iterable<Action<Context, I
 }
 
 context(controller: Controller)
-fun <Context, Input : InputEvent?, Controller> Iterable<Action<Context, Input, Controller>>.handle(
+suspend fun <Context, Input : InputEvent?, Controller> Iterable<Action<Context, Input, Controller>>.handle(
     context: Context,
     input: Input,
     mode: InputMode?

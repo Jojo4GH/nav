@@ -11,6 +11,11 @@ import de.jonasbroeckmann.nav.framework.input.InputController
 import de.jonasbroeckmann.nav.framework.input.InputMode
 import de.jonasbroeckmann.nav.framework.input.InputModeScope
 import de.jonasbroeckmann.nav.printlnOnDebug
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 internal class StackBasedInputController(
@@ -49,7 +54,7 @@ internal class StackBasedInputController(
         return object : InputModeScope {
             override val inputMode get() = mode
 
-            override fun readInput() = this@StackBasedInputController.readInput()
+            override suspend fun readInput() = this@StackBasedInputController.readInput()
 
             override fun close() {
                 val topEntry = inputModeStack.lastOrNull()
@@ -73,12 +78,15 @@ internal class StackBasedInputController(
         terminal
     }
 
-    private fun readInput(): InputEvent {
+    private suspend fun readInput(): InputEvent {
         validatedTerminal.enterRawMode().use { rawMode ->
             while (true) {
                 val input = try {
-                    rawMode.readEvent(inputTimeout)
+                    withContext(Dispatchers.IO) {
+                        rawMode.readEvent(inputTimeout)
+                    }
                 } catch (_: RuntimeException) {
+                    currentCoroutineContext().ensureActive()
                     continue // on timeout try again
                 }
                 logger.printlnOnDebug { "Received input event: $input" }

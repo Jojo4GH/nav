@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.app.macros.values.MacroValue
 
 interface MacroCaller {
     context(_: MacroTraceContext)
-    fun call(
+    suspend fun call(
         parameters: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>? = emptyList(),
         capture: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>? = emptyList(),
         returnToRoot: Boolean = true,

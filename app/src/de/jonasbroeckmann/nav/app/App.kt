@@ -27,7 +27,6 @@ import de.jonasbroeckmann.nav.printlnOnDebug
 import de.jonasbroeckmann.nav.reportUnexpectedError
 import de.jonasbroeckmann.nav.utils.runCatching
 import de.jonasbroeckmann.nav.utils.which
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.files.Path
 import kotlin.contracts.contract
@@ -65,7 +64,10 @@ object App {
     }
 
     context(context: FullContext)
-    suspend inline fun runWithExitCode(exitCode: ExitCode = 0, crossinline block: Scope.() -> Unit) = run {
+    suspend inline fun runWithExitCode(
+        exitCode: ExitCode = 0,
+        crossinline block: suspend Scope.() -> Unit
+    ) = run {
         block()
         exit(exitCode)
     }
@@ -156,9 +158,9 @@ object App {
     }
 
     interface Scope : MainController {
-        fun <R> main(block: MainScope.() -> R): R
+        suspend fun <R> main(block: suspend MainScope.() -> R): R
 
-        fun main(): Nothing = main { tickForever() }
+        suspend fun main(): Nothing = main { tickForever() }
     }
 
     value class Result(val exitCode: ExitCode?)
@@ -169,13 +171,13 @@ private class AppScopeImpl(
     private val controller: MainController,
     private val logger: Logger = controller
 ) : App.Scope, MainController by controller {
-    override fun <R> main(block: MainScope.() -> R): R = useInputMode(Normal) {
+    override suspend fun <R> main(block: suspend MainScope.() -> R): R = useInputMode(Normal) {
         uiController.tryUpdate()
         val inputHandler = MainInputHandler(logger)
         object : MainScope {
             // TODO make tick suspending
-            override fun tick(timeout: Duration) = runBlocking {
-                val input = withTimeoutOrNull(timeout) { readInput() } ?: return@runBlocking false
+            override suspend fun tick(timeout: Duration): Boolean {
+                val input = withTimeoutOrNull(timeout) { readInput() } ?: return false
                 val inputProcessTime = measureTime {
                     context(controller) { inputHandler.processInput(input) }
                 }
@@ -184,7 +186,7 @@ private class AppScopeImpl(
                     uiController.tryUpdate()
                 }
                 logger.printlnOnDebug { "Updated UI in $uiUpdateTime" }
-                true
+                return true
             }
         }.block()
     }
@@ -360,7 +362,7 @@ private class DialogShowControllerImpl(
     private val inputController: InputController,
     private val dialogInputMode: InputMode
 ) : DialogShowController {
-    override fun <R> showDialog(options: DialogOptions, block: DialogShowScope.() -> R): R {
+    override suspend fun <R> showDialog(options: DialogOptions, block: suspend DialogShowScope.() -> R): R {
         val previous = stateController.state.dialog
         try {
             inputController.useInputMode(dialogInputMode) {
@@ -382,7 +384,7 @@ private class DialogShowControllerImpl(
 private class MacroRunnerImpl(
     private val controller: context(MacroRunner) () -> MainController
 ) : MacroRunner {
-    override fun runMacro(macro: Macro) = MacroRunContext.run(macro, controller = controller())
+    override suspend fun runMacro(macro: Macro) = MacroRunContext.run(macro, controller = controller())
 }
 
 private class EntryMacroRunnerImpl(

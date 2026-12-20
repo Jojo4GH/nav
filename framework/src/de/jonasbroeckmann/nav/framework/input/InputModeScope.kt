@@ -6,17 +6,16 @@ import com.github.ajalt.mordant.input.KeyboardEvent
 interface InputModeScope : AutoCloseable {
     val inputMode: InputMode
 
-    // TODO make suspending
-    fun readInput(): InputEvent
+    suspend fun readInput(): InputEvent
 }
 
-inline fun InputModeScope.captureInputEvents(block: (InputEvent) -> Unit): Nothing {
+suspend inline fun InputModeScope.captureInputEvents(block: suspend (InputEvent) -> Unit): Nothing {
     while (true) {
         block(readInput())
     }
 }
 
-inline fun InputModeScope.captureKeyboardEvents(block: (KeyboardEvent) -> Unit): Nothing {
+suspend inline fun InputModeScope.captureKeyboardEvents(block: suspend (KeyboardEvent) -> Unit): Nothing {
     captureInputEvents {
         if (it is KeyboardEvent) {
             block(it)

@@ -151,10 +151,10 @@ class MacroScopeTest : FullContextSpec({
 })
 
 context(_: TestScope, _: MainController)
-private companion fun MacroRunContext.testRun(
+private suspend companion fun MacroRunContext.testRun(
     macro: Macro,
     vararg additionalMacros: Macro,
-    run: context(MacroTraceContext) MacroCallScope.() -> Unit
+    run: suspend context(MacroTraceContext) MacroCallScope.() -> Unit
 ) {
     run(
         callable = MacroCallable(macro) { contextOf<MacroCallScope>().run() },
@@ -163,9 +163,9 @@ private companion fun MacroRunContext.testRun(
 }
 
 context(_: MacroTraceContext)
-private fun MacroCallScope.call(
+private suspend fun MacroCallScope.call(
     macro: Macro,
-    run: context(MacroTraceContext) MacroCallScope.() -> Unit
+    run: suspend context(MacroTraceContext) MacroCallScope.() -> Unit
 ) = call(
     parameters = emptyList(),
     capture = emptyList(),

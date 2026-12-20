@@ -16,7 +16,7 @@ class MainInputHandler(
 
     @Suppress("detekt:CyclomaticComplexMethod", "detekt:ReturnCount")
     context(controller: MainController)
-    fun processInput(input: InputEvent) {
+    suspend fun processInput(input: InputEvent) {
         if (input !is KeyboardEvent) return
         if (input.ctrl) {
             controller.printlnOnDebug { "Entering quick macro mode ..." }
@@ -47,7 +47,7 @@ class MainInputHandler(
         return
     }
 
-    typealias ErrorCatcher = (throwingBlock: () -> Unit) -> Unit
+    typealias ErrorCatcher = suspend (throwingBlock: suspend () -> Unit) -> Unit
 
     companion {
         fun defaultErrorCatcher(logger: Logger): ErrorCatcher = { throwingBlock ->

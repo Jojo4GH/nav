@@ -5,9 +5,9 @@ import com.github.ajalt.mordant.rendering.Widget
 import de.jonasbroeckmann.nav.framework.input.captureKeyboardEvents
 import de.jonasbroeckmann.nav.framework.utils.StateManager
 
-fun <T, R> DialogShowScope.inputDialog(
+suspend fun <T, R> DialogShowScope.inputDialog(
     initialState: T,
-    onInput: DialogController<T, R>.(KeyboardEvent) -> Unit,
+    onInput: suspend DialogController<T, R>.(KeyboardEvent) -> Unit,
     build: T.() -> Widget
 ): R = DialogControllerImpl<T, R>(initialState).run {
     consumeState { render(build(it)) }
@@ -33,7 +33,7 @@ private class DialogControllerImpl<T, R>(
 
     override fun dismissDialog(value: R): Nothing = throw DismissEvent(value)
 
-    fun run(block: DialogControllerImpl<T, R>.() -> Nothing): R {
+    suspend fun run(block: suspend DialogControllerImpl<T, R>.() -> Nothing): R {
         try {
             block()
         } catch (e: DismissEvent) {

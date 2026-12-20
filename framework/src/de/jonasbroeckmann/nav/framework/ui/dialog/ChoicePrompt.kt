@@ -19,7 +19,7 @@ import de.jonasbroeckmann.nav.framework.ui.styles
 
 @Suppress("detekt:LongMethod", "detekt:CyclomaticComplexMethod")
 context(stylesProvider: BasicStylesProvider)
-fun <V> DialogShowScope.choicePrompt(
+suspend fun <V> DialogShowScope.choicePrompt(
     title: String,
     choices: List<ChoicePromptItem<V>>,
     defaultChoice: Int = 0,

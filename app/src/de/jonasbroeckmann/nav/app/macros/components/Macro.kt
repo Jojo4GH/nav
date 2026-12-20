@@ -126,7 +126,7 @@ data class Macro private constructor(
     }
 
     context(scope: MacroCallScope, traceContext: MacroTraceContext)
-    override fun run() = actions.run()
+    override suspend fun run() = actions.run()
 
     fun replaceFrom(other: Macro): Macro {
         fun <T> KProperty1<Macro, T>.replace(): T {

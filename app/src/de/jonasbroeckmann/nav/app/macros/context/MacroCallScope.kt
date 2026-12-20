@@ -13,5 +13,5 @@ interface MacroCallScope : MacroRunContext, MacroModificationScope, MacroCaller 
     fun doReturn(): Nothing
 
     context(_: MacroTraceContext)
-    fun <R> showMacroDialog(options: DialogOptions = DialogOptions(), block: DialogShowScope.() -> R): R
+    suspend fun <R> showMacroDialog(options: DialogOptions = DialogOptions(), block: suspend DialogShowScope.() -> R): R
 }

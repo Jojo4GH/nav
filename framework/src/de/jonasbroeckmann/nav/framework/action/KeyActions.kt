@@ -45,7 +45,7 @@ abstract class KeyActions<Context, Controller, Category>(vararg validInputModes:
         style: Context.() -> TextStyle? = { null },
         hidden: Context.() -> Boolean = { false },
         condition: Context.(InputMode?) -> Boolean,
-        action: context(Controller) Context.(KeyboardEvent) -> Unit
+        action: suspend context(Controller) Context.(KeyboardEvent) -> Unit
     ) = registerKeyAction(
         KeyAction(
             keys = keys,
@@ -72,7 +72,7 @@ abstract class KeyActions<Context, Controller, Category>(vararg validInputModes:
             style: Context.() -> TextStyle? = { null },
             hidden: Context.() -> Boolean = { false },
             condition: Context.(InputMode?) -> Boolean,
-            action: context(Controller) Context.(KeyboardEvent) -> Unit
+            action: suspend context(Controller) Context.(KeyboardEvent) -> Unit
         ) = with(actions) {
             Unit.registerKeyAction(
                 keys = keys,
