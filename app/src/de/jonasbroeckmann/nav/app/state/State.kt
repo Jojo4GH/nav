@@ -2,6 +2,7 @@ package de.jonasbroeckmann.nav.app.state
 
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.Widget
+import de.jonasbroeckmann.nav.app.FullContext
 import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.actions.MenuActions
 import de.jonasbroeckmann.nav.app.actions.NormalModeActions
@@ -9,6 +10,7 @@ import de.jonasbroeckmann.nav.app.actions.QuickMacroModeActions
 import de.jonasbroeckmann.nav.app.state.Entry.Type.Directory
 import de.jonasbroeckmann.nav.framework.action.MenuAction
 import de.jonasbroeckmann.nav.framework.input.InputMode
+import de.jonasbroeckmann.nav.framework.input.InputModeProvider
 import de.jonasbroeckmann.nav.framework.semantics.FilterableItemList
 import de.jonasbroeckmann.nav.framework.semantics.FilterableItemListState
 import de.jonasbroeckmann.nav.framework.semantics.NavigableItemList
@@ -36,12 +38,12 @@ data class State private constructor(
     val quickMacroModeActions: QuickMacroModeActions,
     val menuActions: MenuActions,
 
-    val inputMode: InputMode?,
+    override val inputMode: InputMode?,
 
     val dialog: Dialog?,
 
     val lastReceivedEvent: KeyboardEvent?
-) : StateProvider, FilterableItemList<State, Entry>, NavigableItemList<State, Entry> {
+) : StateProvider, FilterableItemList<State, Entry>, NavigableItemList<State, Entry>, InputModeProvider {
     override val state get() = this
 
     data class Dialog(
@@ -149,6 +151,15 @@ data class State private constructor(
     fun withLastReceivedEvent(event: KeyboardEvent?) = copy(lastReceivedEvent = event)
 
     companion {
+        context(context: FullContext)
+        fun initial() = initial(
+            startingDirectory = context.command.startingDirectory,
+            showHiddenEntries = context.showHiddenEntries,
+            normalModeActions = NormalModeActions(context),
+            quickMacroModeActions = QuickMacroModeActions(context),
+            menuActions = MenuActions(context)
+        )
+
         fun initial(
             startingDirectory: Path,
             showHiddenEntries: Boolean,

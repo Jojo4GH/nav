@@ -2,10 +2,64 @@ package de.jonasbroeckmann.nav.command
 
 import com.github.ajalt.mordant.rendering.AnsiLevel
 import de.jonasbroeckmann.nav.config.Config
+import kotlinx.io.files.Path
 
-interface CommandOptions {
+interface NavCommandOptions : ActionCommandOptions, MainCommandOptions {
+    val command: NavCliktCommand?
+    val debugMode: Boolean
+    val directory: Path?
+
+    companion {
+        @Suppress("detekt:Wrapping")
+        operator fun invoke(
+            command: NavCliktCommand? = null,
+            actionCommandOptions: ActionCommandOptions = ActionCommandOptions(),
+            mainCommandOptions: MainCommandOptions = MainCommandOptions(),
+            debugMode: Boolean = false,
+            directory: Path? = null,
+        ): NavCommandOptions = object : NavCommandOptions,
+            ActionCommandOptions by actionCommandOptions,
+            MainCommandOptions by mainCommandOptions {
+            override val command = command
+            override val debugMode = debugMode
+            override val directory = directory
+        }
+    }
+}
+
+interface ActionCommandOptions {
+    val initOption: InitOption?
+    val version: Boolean
+    val checkUpdate: Boolean
+    val completion: Shell?
+
+    sealed interface InitOption {
+        data object Info : InitOption
+
+        data class Init(val shell: Shell) : InitOption
+
+        data class ProfileLocation(val shell: Shell) : InitOption
+
+        data class ProfileCommand(val shell: Shell) : InitOption
+    }
+
+    companion {
+        operator fun invoke(
+            initOption: InitOption? = null,
+            version: Boolean = false,
+            checkUpdate: Boolean = false,
+            completion: Shell? = null,
+        ) = object : ActionCommandOptions {
+            override val initOption = initOption
+            override val version = version
+            override val checkUpdate = checkUpdate
+            override val completion = completion
+        }
+    }
+}
+
+interface MainCommandOptions : ConfigCommandOptions {
     val showHiddenEntries: Boolean?
-    val configPath: String?
     val editConfig: Boolean
     val editor: String?
     val forceAnsiLevel: AnsiLevel?
@@ -33,7 +87,7 @@ interface CommandOptions {
             forceAnsiLevel: AnsiLevel? = null,
             renderMode: RenderModeOption = RenderModeOption.Auto,
             shell: Shell? = null,
-        ) = object : CommandOptions {
+        ) = object : MainCommandOptions {
             override val showHiddenEntries = showHiddenEntries
             override val configPath = configPath
             override val editConfig = editConfig

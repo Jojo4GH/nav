@@ -1,7 +1,5 @@
 package de.jonasbroeckmann.nav
 
-import de.jonasbroeckmann.nav.utils.exitProcess
-
 interface Logger {
     val debugMode: Boolean
 
@@ -15,6 +13,8 @@ interface Logger {
 
     fun danger(message: Any?)
 }
+
+fun Logger.println() = println("")
 
 fun Logger.dangerThrowable(e: Throwable, message: Any?, includeStackTrace: Boolean = debugMode) {
     danger(message)
@@ -37,23 +37,7 @@ inline fun Logger.dangerOnDebug(lazyMessage: () -> Any?) {
     if (debugMode) danger(lazyMessage())
 }
 
-inline fun <R> Logger.catchAllFatal(
-    cleanupOnError: (Throwable) -> Unit = { },
-    block: () -> R
-): R = try {
-    block()
-} catch (e: Throwable) {
-    cleanupOnError(e)
+fun Logger.reportUnexpectedError(e: Throwable) {
     dangerThrowable(e, "An unexpected error occurred: ${e.message}", includeStackTrace = true)
     info("Please report this issue at: ${Constants.IssuesUrl}")
-    exitProcess(1)
-}
-
-inline fun Logger.catchAllDebug(
-    block: () -> Unit
-) = try {
-    block()
-} catch (e: Throwable) {
-    if (debugMode) dangerThrowable(e, "An unexpected error occurred: ${e.message}", includeStackTrace = true)
-    infoOnDebug { "Please report this issue at: ${Constants.IssuesUrl}" }
 }

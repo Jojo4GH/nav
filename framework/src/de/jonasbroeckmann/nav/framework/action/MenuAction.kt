@@ -10,7 +10,7 @@ data class MenuAction<Context, Controller>(
     val selectedStyle: TextStyle? = TextStyles.inverse.style,
     private val hidden: Context.() -> Boolean = { false },
     private val condition: Context.(InputMode?) -> Boolean,
-    private val action: context(Controller) Context.() -> Unit
+    private val action: suspend context(Controller) Context.() -> Unit
 ) : Action<Context, Nothing?, Controller> {
     context(context: Context)
     override fun description() = context.description()
@@ -28,5 +28,5 @@ data class MenuAction<Context, Controller>(
     override fun isAvailable(mode: InputMode?) = context.condition(mode)
 
     context(context: Context, controller: Controller)
-    override fun run(input: Nothing?) = context.action()
+    override suspend fun run(input: Nothing?) = context.action()
 }

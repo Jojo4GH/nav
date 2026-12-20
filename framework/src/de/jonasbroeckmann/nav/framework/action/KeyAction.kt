@@ -12,7 +12,7 @@ data class KeyAction<Context, Controller>(
     private val style: Context.() -> TextStyle? = { null },
     private val hidden: Context.() -> Boolean = { displayKey() == null && description().isEmpty() },
     private val condition: Context.(InputMode?) -> Boolean,
-    private val action: context(Controller) Context.(KeyboardEvent) -> Unit
+    private val action: suspend context(Controller) Context.(KeyboardEvent) -> Unit
 ) : Action<Context, KeyboardEvent, Controller> {
     constructor(
         vararg keys: KeyboardEvent,
@@ -21,7 +21,7 @@ data class KeyAction<Context, Controller>(
         style: Context.() -> TextStyle? = { null },
         hidden: Context.() -> Boolean = { displayKey() == null && description().isEmpty() },
         condition: Context.(InputMode?) -> Boolean,
-        action: context(Controller) Context.(KeyboardEvent) -> Unit
+        action: suspend context(Controller) Context.(KeyboardEvent) -> Unit
     ) : this(
         keys = listOf(*keys),
         displayKey = displayKey,
@@ -54,5 +54,5 @@ data class KeyAction<Context, Controller>(
     override fun isAvailable(mode: InputMode?) = context.condition(mode)
 
     context(context: Context, controller: Controller)
-    override fun run(input: KeyboardEvent) = context.action(input)
+    override suspend fun run(input: KeyboardEvent) = context.action(input)
 }

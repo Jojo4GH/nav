@@ -8,7 +8,7 @@ import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
 import de.jonasbroeckmann.nav.framework.ui.dialog.choicePrompt
 
 context(context: FullContext)
-fun <V> DialogShowScope.defaultChoicePrompt(
+suspend fun <V> DialogShowScope.defaultChoicePrompt(
     title: String,
     choices: List<ChoicePromptItem<V>>,
     defaultChoice: Int = 0,

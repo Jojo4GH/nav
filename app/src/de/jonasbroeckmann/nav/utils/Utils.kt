@@ -4,6 +4,8 @@ import com.github.ajalt.mordant.rendering.TextColors.Companion.rgb
 import de.jonasbroeckmann.nav.framework.utils.div
 import de.jonasbroeckmann.nav.framework.utils.exists
 import kotlinx.io.files.Path
+import kotlin.contracts.InvocationKind.AT_MOST_ONCE
+import kotlin.contracts.contract
 
 fun which(command: String): Path? {
     val path = EnvironmentVariables["PATH"] ?: return null
@@ -22,3 +24,15 @@ fun which(command: String): Path? {
 expect fun exitProcess(status: Int): Nothing
 
 fun String.parseColor() = rgb(this)
+
+inline fun <T, R> T.runCatching(block: T.() -> R): Result<R> {
+    contract {
+        callsInPlace(block, AT_MOST_ONCE)
+        returnsResultOf(block)
+    }
+    return try {
+        Result.success(block())
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+}

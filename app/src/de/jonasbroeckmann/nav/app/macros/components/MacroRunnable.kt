@@ -5,7 +5,7 @@ import de.jonasbroeckmann.nav.app.macros.context.MacroCallScope
 
 sealed interface MacroRunnable {
     context(scope: MacroCallScope, traceContext: MacroTraceContext)
-    fun run()
+    suspend fun run()
 
-    typealias Action = context(MacroCallScope, MacroTraceContext) () -> Unit
+    typealias Action = suspend context(MacroCallScope, MacroTraceContext) () -> Unit
 }

@@ -1,6 +1,7 @@
 package de.jonasbroeckmann.nav.app.macros.context
 
-import de.jonasbroeckmann.nav.TestSpec
+import de.jonasbroeckmann.nav.FullContextSpec
+import de.jonasbroeckmann.nav.app.App
 import de.jonasbroeckmann.nav.app.MainController
 import de.jonasbroeckmann.nav.app.macros.MacroTraceContext
 import de.jonasbroeckmann.nav.app.macros.components.Macro
@@ -11,13 +12,12 @@ import de.jonasbroeckmann.nav.app.macros.expressions.ExpressionString
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
 import de.jonasbroeckmann.nav.app.macros.templates.TemplateString
 import de.jonasbroeckmann.nav.app.macros.values.MacroValue
-import de.jonasbroeckmann.nav.withMainController
 import io.kotest.core.test.TestScope
 import io.kotest.matchers.shouldBe
 
-class MacroScopeTest : TestSpec({
+class MacroScopeTest : FullContextSpec({
     test("local private and shared variables") {
-        withMainController {
+        App.runWithExitCode {
             val macro = Macro(
                 id = "macro",
                 actions = MacroActions(
@@ -40,8 +40,9 @@ class MacroScopeTest : TestSpec({
             }
         }
     }
+
     test("local private and shared variables with multiple") {
-        withMainController {
+        App.runWithExitCode {
             val macro = Macro(
                 id = "macro",
                 actions = MacroActions(
@@ -70,8 +71,9 @@ class MacroScopeTest : TestSpec({
             }
         }
     }
+
     test("session private and shared variables") {
-        withMainController {
+        App.runWithExitCode {
             val macro = Macro(
                 id = "macro",
                 actions = MacroActions(
@@ -149,18 +151,21 @@ class MacroScopeTest : TestSpec({
 })
 
 context(_: TestScope, _: MainController)
-private companion fun MacroRunContext.testRun(
+private suspend companion fun MacroRunContext.testRun(
     macro: Macro,
     vararg additionalMacros: Macro,
-    run: context(MacroTraceContext) MacroCallScope.() -> Unit
+    run: suspend context(MacroTraceContext) MacroCallScope.() -> Unit
 ) {
-    run(MacroCallable(macro) { contextOf<MacroCallScope>().run() }, additionalMacros = listOf(macro, *additionalMacros)) shouldBe true
+    run(
+        callable = MacroCallable(macro) { contextOf<MacroCallScope>().run() },
+        additionalMacros = listOf(macro, *additionalMacros)
+    ) shouldBe true
 }
 
 context(_: MacroTraceContext)
-private fun MacroCallScope.call(
+private suspend fun MacroCallScope.call(
     macro: Macro,
-    run: context(MacroTraceContext) MacroCallScope.() -> Unit
+    run: suspend context(MacroTraceContext) MacroCallScope.() -> Unit
 ) = call(
     parameters = emptyList(),
     capture = emptyList(),

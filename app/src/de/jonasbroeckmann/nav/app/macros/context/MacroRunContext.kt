@@ -22,7 +22,7 @@ interface MacroRunContext : MacroProvider {
 
     companion {
         context(controller: MainController)
-        fun run(
+        suspend fun run(
             callable: MacroCallable,
             additionalMacros: List<Macro> = emptyList()
         ) = MacroRunContextImpl(
@@ -44,7 +44,7 @@ private class MacroRunContextImpl(
 
     val runStorage = InMemoryMacroValueStorage()
 
-    fun run() = MacroException.handle(
+    suspend fun run() = MacroException.handle(
         onException = { e ->
             if (controller.debugMode) {
                 controller.dangerThrowable(e, "Error while running macro")
@@ -102,7 +102,7 @@ private class MacroCallScopeImpl private constructor(
     override fun macro(id: Macro.Id) = rootContext.macro(id)
 
     context(_: MacroTraceContext)
-    override fun call(
+    override suspend fun call(
         parameters: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
         capture: Iterable<Pair<MacroExpression, MacroEvaluable<MacroValue?>>>?,
         returnToRoot: Boolean,
@@ -151,11 +151,11 @@ private class MacroCallScopeImpl private constructor(
     override fun doReturn(): Nothing = returnAction()
 
     context(_: MacroTraceContext)
-    override fun <R> showMacroDialog(
+    override suspend fun <R> showMacroDialog(
         options: DialogOptions,
-        block: DialogShowScope.() -> R
+        block: suspend DialogShowScope.() -> R
     ) = rootContext.controller.showDialog(options) {
-        decorate(macroDialogDecorator(rootContext.rootMacro), block)
+        decorate(macroDialogDecorator(rootContext.rootMacro)) { block() }
     }
 }
 

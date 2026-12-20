@@ -65,7 +65,7 @@ sealed interface MacroAction : MacroRunnable {
         }
 
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             val dialogOptions = DialogOptions(hideMainTable = hideMainTable)
             val evaluatedChoices = evaluateChoices()
             val result = if (evaluatedChoices.isNotEmpty()) {
@@ -123,7 +123,7 @@ sealed interface MacroAction : MacroRunnable {
         val continueOnReturn: Boolean = true
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             val macroId = Macro.Id(macro.evaluate())
             val macro = scope.macro(macroId)
                 ?: throw MacroException("No macro with ${Macro::id.name} '$macroId' found")
@@ -158,7 +158,7 @@ sealed interface MacroAction : MacroRunnable {
         val trimTrailingNewline: Boolean = true
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val result = scope.controller.runCommand(
                 command = command.evaluate(),
                 collectOutput = outputTo != null,
@@ -197,7 +197,7 @@ sealed interface MacroAction : MacroRunnable {
         }
 
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val toMatch = value.evaluate()
             val result = regex.matchEntire(toMatch)
             result?.groupValues?.forEachIndexed { index, string ->
@@ -213,7 +213,7 @@ sealed interface MacroAction : MacroRunnable {
         val exitCodeTo: ExpressionString = DefaultMacroExpressions.ExitCode.expressionString
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             val exitCode = scope.controller.openInEditor(open.evaluateToAbsolutePath())
             exitCodeTo.set(exitCode?.toString().orEmpty())
         }
@@ -229,7 +229,7 @@ sealed interface MacroAction : MacroRunnable {
         val silent: Boolean = false
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val path = writeFile.evaluateToAbsolutePath()
             if (path.isDirectory()) {
                 if (!silent) scope.traceWarning(includeTrace = false) { "Cannot write file because it is a directory: $path" }
@@ -266,7 +266,7 @@ sealed interface MacroAction : MacroRunnable {
         val silent: Boolean = false
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val path = createDirectory.evaluateToAbsolutePath()
             if (createParents) {
                 path.createDirectories()
@@ -293,7 +293,7 @@ sealed interface MacroAction : MacroRunnable {
         val silent: Boolean = false
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() {
+        override suspend fun run() {
             val source = move.evaluateToAbsolutePath()
             val destination = to.evaluateToAbsolutePath()
             if (destination.exists() && !overwrite) {
@@ -318,7 +318,7 @@ sealed interface MacroAction : MacroRunnable {
         val silent: Boolean = false
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() {
+        override suspend fun run() {
             val source = copy.evaluateToAbsolutePath()
             val destination = to.evaluateToAbsolutePath()
             if (!source.exists()) {
@@ -347,7 +347,7 @@ sealed interface MacroAction : MacroRunnable {
         val silent: Boolean = false
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val path = delete.evaluateToAbsolutePath()
             if (!path.exists()) {
                 if (!silent) {
@@ -378,7 +378,7 @@ sealed interface MacroAction : MacroRunnable {
         val resultTo: ExpressionString = DefaultMacroExpressions.ResultDefault.expressionString
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val path = childrenOf.evaluateToAbsolutePath()
             if (!path.isDirectory()) {
                 return
@@ -398,7 +398,7 @@ sealed interface MacroAction : MacroRunnable {
         val set: Map<ExpressionString, TemplateString?>
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             set.forEach { [expressionString, value] ->
                 expressionString.set(value?.evaluate()?.let { MacroValue.Text(it) })
             }
@@ -419,7 +419,7 @@ sealed interface MacroAction : MacroRunnable {
         val otherwise: MacroActions = MacroActions()
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             if (condition.evaluate()) {
                 then.run()
             } else {
@@ -440,7 +440,7 @@ sealed interface MacroAction : MacroRunnable {
         val otherwise: MacroActions = MacroActions()
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             val switchValue = switch.evaluate()
             val actions = cases.asSequence().firstOrNull { [case, _] ->
                 val caseValue = case.evaluate()
@@ -473,7 +473,7 @@ sealed interface MacroAction : MacroRunnable {
         }
 
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run(): Unit = macroTrace {
+        override suspend fun run(): Unit = macroTrace {
             if (debug && !scope.debugMode) return
             val message = print.evaluate()
             when (style) {
@@ -494,7 +494,7 @@ sealed interface MacroAction : MacroRunnable {
         val doReturn: Boolean = true,
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             if (doReturn) {
                 scope.doReturn()
             }
@@ -509,7 +509,7 @@ sealed interface MacroAction : MacroRunnable {
         val at: TemplateString? = null
     ) : MacroAction {
         context(scope: MacroCallScope, traceContext: MacroTraceContext)
-        override fun run() = macroTrace {
+        override suspend fun run() = macroTrace {
             if (exit) {
                 scope.controller.exit(atDirectory = at?.evaluateToAbsolutePathToDirectoryOrNull())
             }

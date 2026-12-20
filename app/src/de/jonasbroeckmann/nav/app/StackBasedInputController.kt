@@ -4,19 +4,28 @@ import com.github.ajalt.mordant.input.InputEvent
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.input.enterRawMode
 import com.github.ajalt.mordant.input.isCtrlC
-import de.jonasbroeckmann.nav.command.PartialContext
+import com.github.ajalt.mordant.terminal.Terminal
+import de.jonasbroeckmann.nav.Constants.BinaryName
+import de.jonasbroeckmann.nav.Logger
 import de.jonasbroeckmann.nav.framework.input.InputController
 import de.jonasbroeckmann.nav.framework.input.InputMode
 import de.jonasbroeckmann.nav.framework.input.InputModeScope
 import de.jonasbroeckmann.nav.printlnOnDebug
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 internal class StackBasedInputController(
-    private val context: PartialContext,
+    private val logger: Logger,
+    terminal: Terminal,
     private val inputTimeout: Duration,
     private val onInputModeChanged: (InputMode) -> Unit,
     private val onKeyboardEvent: (KeyboardEvent) -> Unit,
     private val onCtrlC: StackBasedInputController.() -> Unit,
+    private val onInvalidTerminal: StackBasedInputController.() -> Nothing
 ) : InputController {
     private data class InputModeStackEntry(val mode: InputMode, val id: Int = nextId++) {
         companion {
@@ -35,14 +44,17 @@ internal class StackBasedInputController(
     operator fun contains(mode: InputMode) = inputModeStack.any { it.mode == mode }
 
     override fun enterInputMode(mode: InputMode): InputModeScope {
-        context.printlnOnDebug { "Switching input mode $currentInputMode to $mode ..." }
+        val previousInputMode = currentInputMode
         val stackEntry = InputModeStackEntry(mode)
         inputModeStack.add(stackEntry)
-        onInputModeChanged(mode)
+        if (previousInputMode != mode) {
+            logger.printlnOnDebug { "Switching input mode $previousInputMode to $mode ..." }
+            onInputModeChanged(mode)
+        }
         return object : InputModeScope {
             override val inputMode get() = mode
 
-            override fun readInput() = this@StackBasedInputController.readInput()
+            override suspend fun readInput() = this@StackBasedInputController.readInput()
 
             override fun close() {
                 val topEntry = inputModeStack.lastOrNull()
@@ -50,21 +62,34 @@ internal class StackBasedInputController(
                     "Cannot pop input mode stack. Expected $stackEntry but was $topEntry. Current stack: $inputModeStack"
                 }
                 inputModeStack.removeLast()
-                onInputModeChanged(currentInputMode)
-                context.printlnOnDebug { "Restored input mode from $mode to $currentInputMode" }
+                if (currentInputMode != stackEntry.mode) {
+                    onInputModeChanged(currentInputMode)
+                    logger.printlnOnDebug { "Restored input mode from ${stackEntry.mode} to $currentInputMode" }
+                }
             }
         }
     }
 
-    private fun readInput(): InputEvent {
-        context.terminal.enterRawMode().use { rawMode ->
+    private val validatedTerminal by lazy {
+        if (!terminal.terminalInfo.interactive) {
+            logger.danger("Cannot use $BinaryName in a non-interactive terminal")
+            onInvalidTerminal()
+        }
+        terminal
+    }
+
+    private suspend fun readInput(): InputEvent {
+        validatedTerminal.enterRawMode().use { rawMode ->
             while (true) {
                 val input = try {
-                    rawMode.readEvent(inputTimeout)
+                    withContext(Dispatchers.IO) {
+                        rawMode.readEvent(inputTimeout)
+                    }
                 } catch (_: RuntimeException) {
+                    currentCoroutineContext().ensureActive()
                     continue // on timeout try again
                 }
-                context.printlnOnDebug { "Received input event: $input" }
+                logger.printlnOnDebug { "Received input event: $input" }
                 if (input is KeyboardEvent) {
                     onKeyboardEvent(input)
                     if (input.isCtrlC) onCtrlC()

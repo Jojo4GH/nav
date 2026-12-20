@@ -1,9 +1,9 @@
 package de.jonasbroeckmann.nav.app.macros.values
 
-import de.jonasbroeckmann.nav.TestSpec
+import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-class MacroValueStorageTest : TestSpec({
+class MacroValueStorageTest : FunSpec({
     test("empty storage") {
         val storage = InMemoryMacroValueStorage()
         storage.value() shouldBe MacroValue.Dictionary()

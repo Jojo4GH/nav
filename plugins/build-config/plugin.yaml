@@ -7,3 +7,6 @@ tasks:
 generated:
   sources:
     - directory: ${tasks.generateBuildConfig.action.outputDir}
+
+commands:
+  - generateBuildConfig

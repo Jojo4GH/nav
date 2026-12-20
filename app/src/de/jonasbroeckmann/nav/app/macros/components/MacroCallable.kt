@@ -14,7 +14,7 @@ interface MacroCallable : MacroRunnable {
             override val macro get() = macro
 
             context(scope: MacroCallScope, traceContext: MacroTraceContext)
-            override fun run() = run.invoke(scope, traceContext)
+            override suspend fun run() = run.invoke(scope, traceContext)
         }
     }
 }
