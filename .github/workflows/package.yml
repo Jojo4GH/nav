@@ -37,6 +37,37 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
+      - name: Prepare release notes
+        if: github.ref_type == 'tag'
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          RELEASE_NOTES_PATH: ${{ runner.temp }}/release-notes.md
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          tag = os.environ["TAG_NAME"]
+          version = tag.removeprefix("v")
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          headings = list(re.finditer(r"^## \[([^\]]+)\](?: - \d{4}-\d{2}-\d{2})?$", changelog, re.MULTILINE))
+          target_index = next(
+              (index for index, heading in enumerate(headings) if heading.group(1) == version and " - " in heading.group()),
+              None,
+          )
+
+          if target_index is None:
+              sys.exit(f"Missing dated changelog section for tag {tag}: expected ## [{version}] - YYYY-MM-DD")
+
+          target = headings[target_index]
+          end = headings[target_index + 1].start() if target_index + 1 < len(headings) else len(changelog)
+          release_notes = changelog[target.end():end].strip()
+          if not release_notes:
+              sys.exit(f"Changelog section for tag {tag} is empty")
+
+          Path(os.environ["RELEASE_NOTES_PATH"]).write_text(release_notes + "\n", encoding="utf-8")
       - uses: Heapy/setup-ktc@v1
       - run: kotlin build -v release
       - run: kotlin do packageAll
@@ -55,3 +86,5 @@ jobs:
         with:
           file: app/build/packages/*;app/build/checksums/*
           draft: true
+          default_release_body_path: ${{ runner.temp }}/release-notes.md
+          update_release_body_path: ${{ runner.temp }}/release-notes.md
