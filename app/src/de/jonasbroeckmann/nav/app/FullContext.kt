@@ -22,7 +22,7 @@ interface FullContext : TerminalLogger, ConfigProvider, StylesProvider, MacroPro
     val accessibilitySimpleColors: Boolean
     val accessibilityDecorations: Boolean
 
-    val showHiddenEntries get() = command.options.showHiddenEntries ?: context.config.showHiddenEntries
+    val showHiddenEntries get() = command.options.showHiddenEntries ?: config.showHiddenEntries
 
     companion {
         operator fun invoke(
@@ -36,9 +36,6 @@ interface FullContext : TerminalLogger, ConfigProvider, StylesProvider, MacroPro
         )
     }
 }
-
-context(context: FullContext)
-val context get() = context
 
 private class FullContextImpl(
     logger: TerminalLogger,

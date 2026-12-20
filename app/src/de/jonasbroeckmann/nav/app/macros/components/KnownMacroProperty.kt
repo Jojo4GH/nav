@@ -3,7 +3,7 @@
 package de.jonasbroeckmann.nav.app.macros.components
 
 import de.jonasbroeckmann.nav.Logger
-import de.jonasbroeckmann.nav.app.context
+import de.jonasbroeckmann.nav.app.FullContext
 import de.jonasbroeckmann.nav.app.macros.context.MacroEvaluationScope
 import de.jonasbroeckmann.nav.app.macros.context.MacroModificationScope
 import de.jonasbroeckmann.nav.app.macros.expressions.MacroExpression
@@ -27,17 +27,17 @@ sealed class KnownMacroProperty : MacroProperty {
 
     object StartingDirectory : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "startingDirectory",
-        onGetString = { context.command.startingDirectory.toString() }
+        onGetString = { contextOf<FullContext>().command.startingDirectory.toString() }
     )
 
     object DebugMode : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "debugMode",
-        onGetString = { context.debugMode.toString() }
+        onGetString = { contextOf<FullContext>().debugMode.toString() }
     )
 
     object Shell : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(
         name = "shell",
-        onGetString = { context.command.options.shell?.shell.orEmpty() }
+        onGetString = { contextOf<FullContext>().command.options.shell?.shell.orEmpty() }
     )
 
     object Separator : KnownMacroProperty(), MacroProperty by MacroProperty.delegatedString(

@@ -25,6 +25,7 @@ import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
 import de.jonasbroeckmann.nav.framework.utils.StateManager
 import de.jonasbroeckmann.nav.printlnOnDebug
 import de.jonasbroeckmann.nav.reportUnexpectedError
+import de.jonasbroeckmann.nav.utils.runCatching
 import de.jonasbroeckmann.nav.utils.which
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -189,42 +190,7 @@ private class AppScopeImpl(
     }
 }
 
-interface MainScope {
-    fun tick(timeout: Duration = Duration.INFINITE): Boolean
-
-    fun tickUntil(timeout: Duration = Duration.INFINITE, predicate: () -> Boolean = { true }): Boolean {
-        while (!predicate()) {
-            if (!tick(timeout = timeout)) return false
-        }
-        return true
-    }
-
-    fun tickForever(): Nothing {
-        while (true) {
-            tick()
-        }
-    }
-}
-
-inline fun <A, B, C, D, E, F, G, H, R> context(
-    a: A,
-    b: B,
-    c: C,
-    d: D,
-    e: E,
-    f: F,
-    g: G,
-    h: H,
-    block: context(A, B, C, D, E, F, G, H) () -> R
-): R {
-    contract {
-        callsInPlace(block, EXACTLY_ONCE)
-        returnsResultOf(block)
-    }
-    return block(a, b, c, d, e, f, g, h)
-}
-
-class StateController(context: FullContext) : StateProvider, StateUpdater {
+private class StateController(context: FullContext) : StateProvider, StateUpdater {
     private val stateManager = StateManager(
         initial = State.initial(context = context)
     )
@@ -239,7 +205,7 @@ class StateController(context: FullContext) : StateProvider, StateUpdater {
     }
 }
 
-class UIController(
+private class UIController(
     private val context: FullContext,
     private val stateController: StateController,
     private val logger: Logger = context
@@ -472,16 +438,4 @@ private class ExitHandler(
     }
 
     private class ExitEvent(val exitCode: Int) : Throwable()
-}
-
-inline fun <T, R> T.runCatching(block: T.() -> R): Result<R> {
-    contract {
-        callsInPlace(block, AT_MOST_ONCE)
-        returnsResultOf(block)
-    }
-    return try {
-        Result.success(block())
-    } catch (e: Throwable) {
-        Result.failure(e)
-    }
 }
