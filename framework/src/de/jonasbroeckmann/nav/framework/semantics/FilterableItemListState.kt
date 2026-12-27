@@ -7,9 +7,16 @@ data class FilterableItemListState<Item> private constructor(
     private val hiddenOn: (Item.() -> Boolean?)?,
     override val filteredItems: List<Item>
 ) : FilterableItemList<FilterableItemListState<Item>, Item> {
-    fun with(unfilteredItems: List<Item>, filter: String) = copy(
+    fun with(
+        unfilteredItems: List<Item> = this.unfilteredItems,
+        filter: String = this.filter,
+        filterOn: Item.() -> String = this.filterOn,
+        hiddenOn: (Item.() -> Boolean?)? = this.hiddenOn
+    ) = copy(
         unfilteredItems = unfilteredItems,
         filter = filter,
+        filterOn = filterOn,
+        hiddenOn = hiddenOn,
         filteredItems = computeFiltered(
             items = unfilteredItems,
             filter = filter,

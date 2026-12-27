@@ -1,6 +1,5 @@
 package de.jonasbroeckmann.nav.app
 
-import com.github.ajalt.mordant.rendering.Widget
 import com.kgit2.kommand.exception.KommandException
 import com.kgit2.kommand.process.Command
 import com.kgit2.kommand.process.Stdio.Inherit
@@ -22,6 +21,7 @@ import de.jonasbroeckmann.nav.framework.ui.WidgetAnimation
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowController
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogShowScope
+import de.jonasbroeckmann.nav.framework.ui.dialog.withDialogShowScope
 import de.jonasbroeckmann.nav.framework.utils.StateManager
 import de.jonasbroeckmann.nav.printlnOnDebug
 import de.jonasbroeckmann.nav.reportUnexpectedError
@@ -39,13 +39,16 @@ object App {
     private data object DialogInputMode : InputMode("D")
 
     context(context: FullContext)
-    suspend fun run(block: suspend Scope.() -> Nothing): Result {
+    suspend fun run(initialState: State? = null, block: suspend Scope.() -> Nothing): Result {
         contract {
             callsInPlace(block, AT_MOST_ONCE)
             returns()
         }
         val exitCode = catchAllErrors {
-            val stateController = StateController(context)
+            val stateController = StateController(
+                context = context,
+                initialState = initialState
+            )
             val uiController = UIController(
                 context = context,
                 stateController = stateController
@@ -66,8 +69,9 @@ object App {
     context(context: FullContext)
     suspend inline fun runWithExitCode(
         exitCode: ExitCode = 0,
+        initialState: State? = null,
         crossinline block: suspend Scope.() -> Unit
-    ) = run {
+    ) = run(initialState = initialState) {
         block()
         exit(exitCode)
     }
@@ -192,9 +196,12 @@ private class AppScopeImpl(
     }
 }
 
-private class StateController(context: FullContext) : StateProvider, StateUpdater {
+private class StateController(
+    context: FullContext,
+    initialState: State? = null
+) : StateProvider, StateUpdater {
     private val stateManager = StateManager(
-        initial = State.initial(context = context)
+        initial = initialState ?: State.initial(context = context)
     )
 
     override var state by stateManager
@@ -366,13 +373,14 @@ private class DialogShowControllerImpl(
         val previous = stateController.state.dialog
         try {
             inputController.useInputMode(dialogInputMode) {
-                val scope = object : DialogShowScope, InputModeScope by this {
-                    override fun render(widget: Widget) {
+                withDialogShowScope(
+                    renderDialog = { widget ->
                         stateController.updateState { withDialog(State.Dialog(widget, options)) }
                         uiController.tryUpdate()
                     }
+                ) {
+                    return block()
                 }
-                return scope.block()
             }
         } finally {
             stateController.updateState { withDialog(previous) }

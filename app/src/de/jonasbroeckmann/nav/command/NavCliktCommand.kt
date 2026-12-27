@@ -28,6 +28,7 @@ import de.jonasbroeckmann.nav.framework.utils.metadataOrNull
 import de.jonasbroeckmann.nav.utils.cleaned
 import de.jonasbroeckmann.nav.utils.customTerminalInterface
 import kotlinx.io.files.Path
+import kotlinx.serialization.json.Json
 
 class NavCliktCommand : CliktCommand(name = Constants.BinaryName) {
     init {
@@ -218,19 +219,34 @@ class NavCliktCommand : CliktCommand(name = Constants.BinaryName) {
         "Version: ${Constants.Version} • Report issues at: ${Constants.IssuesUrl}"
     )
 
+    private val resume by option(
+        "--resume",
+        hidden = true
+    ).convert {
+        Json.decodeFromString<NavResumption>(it)
+    }
+
     val commandOptions by lazy {
-        NavCommandOptions(
-            command = this,
-            actionCommandOptions = ActionCommandOptions(
-                initOption = initOption,
-                version = version,
-                checkUpdate = checkUpdate,
-                completion = completion
-            ),
-            mainCommandOptions = mainCommandOptions,
-            debugMode = debugMode,
-            directory = directory
-        )
+        resume?.let {
+            NavCommandOptions(
+                command = this,
+                resumption = it
+            )
+        }
+            ?: NavCommandOptions(
+                command = this,
+                serializableCommandOptions = SerializableCommandOptions.Serializable(
+                    actionCommandOptions = ActionCommandOptions.Serializable(
+                        initOption = initOption,
+                        version = version,
+                        checkUpdate = checkUpdate,
+                        completion = completion
+                    ),
+                    mainCommandOptions = mainCommandOptions,
+                    debugMode = debugMode,
+                    directory = directory
+                )
+            )
     }
 
     override fun run() {

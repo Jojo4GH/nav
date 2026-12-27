@@ -1,3 +1,5 @@
+@file:UseSerializers(PathAsStringSerializer::class)
+
 package de.jonasbroeckmann.nav.app.state
 
 import com.github.ajalt.mordant.input.KeyboardEvent
@@ -18,8 +20,11 @@ import de.jonasbroeckmann.nav.framework.semantics.NavigableItemListState
 import de.jonasbroeckmann.nav.framework.ui.dialog.DialogOptions
 import de.jonasbroeckmann.nav.framework.utils.children
 import de.jonasbroeckmann.nav.framework.utils.isDirectory
+import de.jonasbroeckmann.nav.utils.PathAsStringSerializer
 import de.jonasbroeckmann.nav.utils.cleaned
 import kotlinx.io.files.Path
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 @Suppress("detekt:TooManyFunctions")
 data class State private constructor(
@@ -27,6 +32,7 @@ data class State private constructor(
 
     private val filterableItems: FilterableItemListState<Entry>,
     private val navigableItems: NavigableItemListState<Entry>,
+    val showHiddenEntries: Boolean,
 
     private val rawMenuCursor: Int,
 
@@ -100,6 +106,12 @@ data class State private constructor(
         filterableItems.withFilter(filter)
     )
 
+    fun withShowHiddenEntries(showHiddenEntries: Boolean) = copy(
+        showHiddenEntries = showHiddenEntries
+    ).withFilterableItems(
+        filterableItems.with(hiddenOn = ifOrNull(!showHiddenEntries) { { isHidden } })
+    )
+
     private fun withNavigableItems(navigableItems: NavigableItemListState<Entry>) = copy(navigableItems = navigableItems)
 
     override val cursor get() = navigableItems.cursor
@@ -150,6 +162,40 @@ data class State private constructor(
 
     fun withLastReceivedEvent(event: KeyboardEvent?) = copy(lastReceivedEvent = event)
 
+    @Serializable
+    data class Serialized private constructor(
+        val directory: Path,
+        val showHiddenEntries: Boolean,
+        val filter: String,
+        val cursor: Int,
+        val menuCursor: Int,
+        val command: String?
+    ) {
+        context(context: FullContext)
+        fun toState() = from(
+            directory = directory,
+            showHiddenEntries = showHiddenEntries,
+            filter = filter,
+            cursor = cursor,
+            menuCursor = menuCursor,
+            command = command,
+            normalModeActions = NormalModeActions(context),
+            quickMacroModeActions = QuickMacroModeActions(context),
+            menuActions = MenuActions(context),
+        )
+
+        companion {
+            fun fromState(state: State) = Serialized(
+                directory = state.directory,
+                showHiddenEntries = state.showHiddenEntries,
+                filter = state.filter,
+                cursor = state.cursor,
+                menuCursor = state.menuCursor,
+                command = state.command
+            )
+        }
+    }
+
     companion {
         context(context: FullContext)
         fun initial() = initial(
@@ -160,33 +206,52 @@ data class State private constructor(
             menuActions = MenuActions(context)
         )
 
-        fun initial(
+        private fun initial(
             startingDirectory: Path,
             showHiddenEntries: Boolean,
             normalModeActions: NormalModeActions,
             quickMacroModeActions: QuickMacroModeActions,
             menuActions: MenuActions,
+        ): State = from(
+            directory = startingDirectory,
+            showHiddenEntries = showHiddenEntries,
+            filter = "",
+            cursor = 0,
+            menuCursor = -1,
+            command = null,
+            normalModeActions = normalModeActions,
+            quickMacroModeActions = quickMacroModeActions,
+            menuActions = menuActions,
+        )
+
+        private fun from(
+            directory: Path,
+            showHiddenEntries: Boolean,
+            filter: String,
+            cursor: Int,
+            menuCursor: Int,
+            command: String?,
+            normalModeActions: NormalModeActions,
+            quickMacroModeActions: QuickMacroModeActions,
+            menuActions: MenuActions,
         ): State {
             val filterableItems = FilterableItemListState.initial(
-                unfilteredItems = startingDirectory.entries(),
-                filter = "",
+                unfilteredItems = directory.entries(),
+                filter = filter,
                 filterOn = { path.name },
-                hiddenOn = if (!showHiddenEntries) {
-                    { isHidden }
-                } else {
-                    null
-                }
+                hiddenOn = ifOrNull(!showHiddenEntries) { { isHidden } }
             )
             return State(
-                directory = startingDirectory,
+                directory = directory,
                 filterableItems = filterableItems,
                 navigableItems = NavigableItemListState.initial(
                     items = filterableItems.filteredItems,
-                    cursor = 0,
+                    cursor = cursor,
                     filterOn = { path.name }
                 ),
-                rawMenuCursor = -1,
-                command = null,
+                showHiddenEntries = showHiddenEntries,
+                rawMenuCursor = menuCursor,
+                command = command,
                 inQuickMacroMode = false,
                 normalModeActions = normalModeActions,
                 quickMacroModeActions = quickMacroModeActions,

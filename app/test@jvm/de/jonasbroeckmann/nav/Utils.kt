@@ -20,7 +20,7 @@ companion fun System.captureOut(block: () -> Unit): String {
 }
 
 context(testFullContext: TestFullContext)
-fun MainScope.performInputs(
+suspend fun MainScope.performInputs(
     vararg inputEvent: InputEvent
 ) {
     testFullContext.testTerminalInterface.inputEvents += inputEvent

@@ -73,6 +73,15 @@ object Nav {
     private suspend fun NavCommandOptions.runInternal(): ExitCode {
         logger.printlnOnDebug { "${logger.terminal.terminalInfo}" }
 
+        runPreApp()?.let { exit -> return exit }
+
+        runApp().exitCode?.let { exit -> return exit }
+
+        return 0
+    }
+
+    context(logger: TerminalLogger)
+    private suspend fun NavCommandOptions.runPreApp(): ExitCode? {
         if (version) {
             logger.println("${Constants.BinaryName} ${Constants.Version}")
             return 0
@@ -93,7 +102,7 @@ object Nav {
             return 0
         }
 
-        return runApp().exitCode ?: 0
+        return null
     }
 
     context(logger: TerminalLogger)
@@ -144,14 +153,17 @@ object Nav {
 
     context(logger: Logger)
     private inline fun <R> ConfigCommandOptions.withConfigProvider(
+        resumption: NavResumption?,
         block: ConfigProvider.() -> R
     ): R {
-        val configProvider = Config.load(this)
+        val configProvider = resumption?.config?.toConfigProvider(this) ?: Config.load(this)
 
         if (configProvider.loadedConfigPath != null) {
-            logger.printlnOnDebug { "Loaded config from: ${configProvider.loadedConfigPath}" }
+            logger.printlnOnDebug { "Using config loaded from: ${configProvider.loadedConfigPath}" }
+        } else {
+            logger.printlnOnDebug { "Using config:" }
         }
-        logger.printlnOnDebug { "Using config: ${configProvider.config}" }
+        logger.printlnOnDebug { configProvider.config }
 
         return configProvider.block()
     }
@@ -214,22 +226,27 @@ object Nav {
     }
 
     context(logger: TerminalLogger)
-    private suspend fun NavCommandOptions.runApp() = withConfigProvider {
+    private suspend fun NavCommandOptions.runApp() = withConfigProvider(resumption) {
         if (shell == null && !config.suppressInitCheck) {
             warnIncompleteInit()
         }
 
         withFullContext {
+            val initialState = resumption?.state?.toState()
             when {
-                editConfig -> App.run {
+                editConfig -> App.run(initialState = initialState) {
                     doEditConfig()
                 }
                 else -> supervisorScope {
-                    if (this@withConfigProvider.config.autoCheckForUpdates) launch {
-                        doAutoCheckForUpdates()
+                    val checkForUpdatesJob = ifOrNull(this@withConfigProvider.config.autoCheckForUpdates) {
+                        launch {
+                            doAutoCheckForUpdates()
+                        }
                     }
-                    App.run {
+                    App.run(initialState = initialState) {
                         main()
+                    }.also {
+                        checkForUpdatesJob?.cancel()
                     }
                 }
             }
